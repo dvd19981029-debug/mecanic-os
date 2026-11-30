@@ -122,7 +122,7 @@ function renderList(container) {
             const query = filter.toLowerCase();
             return (
                 (ing.ID_Ingreso || '').toLowerCase().includes(query) ||
-                (vehicle.Placa || '').toLowerCase().includes(query) ||
+                (vehicle.Placas || vehicle.Placa || '').toLowerCase().includes(query) ||
                 (client.Nombre || '').toLowerCase().includes(query) ||
                 (vehicle.Marca || '').toLowerCase().includes(query) ||
                 (vehicle.Modelo || '').toLowerCase().includes(query)
@@ -157,7 +157,7 @@ function renderList(container) {
             tr.innerHTML = html`
                 <td style="padding:0.75rem; font-weight:700; color:var(--primary);">${ing.ID_Ingreso}</td>
                 <td style="padding:0.75rem;">${dateStr}</td>
-                <td style="padding:0.75rem;">${vehicle.Placa || 'S/P'} - ${vehicle.Marca || ''} ${vehicle.Modelo || ''}</td>
+                <td style="padding:0.75rem;">${vehicle.Placas || vehicle.Placa || 'S/P'} - ${vehicle.Marca || ''} ${vehicle.Modelo || ''}</td>
                 <td style="padding:0.75rem;">${client.Nombre || 'N/A'}</td>
                 <td style="padding:0.75rem;">${parseFloat(ing.Kilometraje || 0).toLocaleString()} Km</td>
                 <td style="padding:0.75rem;"><span class="badge" style="background:var(--primary-hover); color:#fff; font-size:0.8rem; padding:0.25rem 0.5rem; border-radius:4px;">${ing.Gasolina || 'N/D'}</span></td>
@@ -260,7 +260,7 @@ function renderDetails(container, id) {
                 <h3 style="color:var(--primary); margin:0; border-bottom:1px solid var(--border-color); padding-bottom:0.5rem;"><i class="fa-solid fa-circle-info"></i> Información General</h3>
                 <div><strong>Fecha y Hora:</strong> ${dateStr}</div>
                 <div><strong>Cliente:</strong> ${client.Nombre} (${client.Correo || 'S/C'})</div>
-                <div><strong>Vehículo Placas:</strong> ${vehicle.Placa} - ${vehicle.Marca} ${vehicle.Modelo} ${vehicle.Anio}</div>
+                <div><strong>Vehículo Placas:</strong> ${vehicle.Placas || vehicle.Placa || ''} - ${vehicle.Marca} ${vehicle.Modelo} ${vehicle.Anio}</div>
                 <div><strong>Kilometraje:</strong> ${parseFloat(ing.Kilometraje || 0).toLocaleString()} Km</div>
                 <div><strong>Tipo Combustible:</strong> ${ing.Combustible || 'GASOLINA'}</div>
                 <div><strong>Nivel de Combustible:</strong> <span class="badge" style="background:var(--primary-hover); color:#fff; font-size:0.8rem; padding:0.25rem 0.5rem; border-radius:4px;">${ing.Gasolina || 'N/D'}</span></div>
@@ -904,7 +904,7 @@ function printIngresoPDF(ing) {
             <table class="info-table">
                 <tr>
                     <td style="width: 50%;"><strong>Cliente:</strong> ${client.Nombre || ''}</td>
-                    <td style="width: 50%;"><strong>Placa:</strong> ${vehicle.Placa || ''}</td>
+                    <td style="width: 50%;"><strong>Placa:</strong> ${vehicle.Placas || vehicle.Placa || ''}</td>
                 </tr>
                 <tr>
                     <td><strong>Teléfono:</strong> ${client['Telefono 1 '] || ''}</td>

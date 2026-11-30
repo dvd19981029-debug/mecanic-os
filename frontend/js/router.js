@@ -21,7 +21,7 @@ import { renderDashboardBI } from './views/dashboard_bi.js?v=70';
 import { renderPlanilla } from './views/planilla.js?v=70';
 import { renderComisiones } from './views/comisiones.js?v=70';
 import { renderTrabajosTaller } from './views/trabajos.js?v=75';
-import { renderIngresos } from './views/ingresos.js?v=89';
+import { renderIngresos } from './views/ingresos.js?v=90';
 import { renderLibrosIVA } from './views/libros_iva.js?v=12';
 import {
     renderRegistroSaaS,
