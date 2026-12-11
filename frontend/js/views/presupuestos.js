@@ -993,6 +993,10 @@ export function renderBudgetEditor(container, budget) {
         if (!budget || !budget['ID Presupuesto']) return;
 
         const performAutoSave = () => {
+            // El sincronizador puede reemplazar el presupuesto en memoria mientras el editor esta abierto:
+            // se adopta la version vigente para que los cambios se guarden sobre la que se sube a la nube.
+            const liveBudget = (db.presupuestos || []).find(b => b['ID Presupuesto'] === budget['ID Presupuesto']);
+            if (liveBudget && liveBudget !== budget) budget = liveBudget;
             // Auto-update header fields if elements exist
             const fallasEl = document.getElementById('editor-fallas');
             if (fallasEl) {
