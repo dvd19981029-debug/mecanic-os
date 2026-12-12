@@ -443,6 +443,44 @@ const dataService = {
         return this.cache;
     },
 
+    // --- Linea base de sincronizacion (lastSyncedState) mantenida documento por documento ---
+    _clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); },
+    _stable(v) {
+        if (v === null || typeof v !== 'object') return JSON.stringify(v);
+        if (Array.isArray(v)) return '[' + v.map(x => this._stable(x)).join(',') + ']';
+        return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + this._stable(v[k])).join(',') + '}';
+    },
+    _same(a, b) { return this._stable(a) === this._stable(b); },
+    _baseArr(name) {
+        if (!this.lastSyncedState) this.lastSyncedState = {};
+        if (!Array.isArray(this.lastSyncedState[name])) this.lastSyncedState[name] = [];
+        return this.lastSyncedState[name];
+    },
+    _baseGet(name, key, val) {
+        return this._baseArr(name).find(x => x && x[key] === val);
+    },
+    _baseUpsert(name, key, item) {
+        const arr = this._baseArr(name);
+        const i = arr.findIndex(x => x && x[key] === item[key]);
+        if (i >= 0) arr[i] = item; else arr.push(item);
+    },
+    _baseRemove(name, key, val) {
+        const arr = this._baseArr(name);
+        const i = arr.findIndex(x => x && x[key] === val);
+        if (i >= 0) arr.splice(i, 1);
+    },
+
+    // Reintento automatico cuando una escritura a la nube falla (espera creciente, maximo 60s)
+    _scheduleSaveRetry() {
+        if (this._saveRetryTimer) return;
+        this._saveRetryCount = (this._saveRetryCount || 0) + 1;
+        const delay = Math.min(60000, 3000 * Math.pow(2, this._saveRetryCount - 1));
+        this._saveRetryTimer = setTimeout(() => {
+            this._saveRetryTimer = null;
+            if (this.cache) this.save(this.cache);
+        }, delay);
+    },
+
     // Save cache state back to storage with serialization queue and automated granular diffing
     async save(db) {
         this.saveQueue = this.saveQueue.then(() => this._executeSave(db)).catch(err => {
@@ -458,7 +496,10 @@ const dataService = {
             window.updateCloudStatusUI(true, "syncing");
         }
 
-        const oldCache = this.lastSyncedState || {};
+        const hadBaseline = !!this.lastSyncedState;
+        if (!this.lastSyncedState) this.lastSyncedState = {};
+        const oldCache = this.lastSyncedState;
+        const writeErrors = [];
         // Align aliased array references in memory, prioritizing new camelCase keys if they have been reassigned
         const alignAlias = (newKey, legacyKey) => {
             if (Array.isArray(db[newKey])) {
@@ -509,7 +550,7 @@ const dataService = {
                 let rolesDiff = null;
                 
                 if (db.config_taller && Object.keys(db.config_taller).length > 0) {
-                    if (!this.lastSyncedState || JSON.stringify(oldCache.config_taller) !== JSON.stringify(db.config_taller)) {
+                    if (!hadBaseline || JSON.stringify(oldCache.config_taller) !== JSON.stringify(db.config_taller)) {
                         updateObj.config_taller = db.config_taller;
 
                         // Build granular diff for config_taller
@@ -584,8 +625,18 @@ const dataService = {
                     updateObj.updatedByUserName = currentActiveUserName;
                     updateObj.updatedByUserRole = currentActiveUserRole;
 
-                    await docRef.set(updateObj, { merge: true });
-                    this.saas.logOp('writes', 1);
+                    // Copia de lo que se envia: la linea base avanza solo con esto, no con ediciones posteriores
+                    const rootSent = {};
+                    ['config_taller', 'role_permissions', 'saas_state', 'saas_payments', 'saas_config', 'ingreso_config', 'contadores'].forEach(k => {
+                        if (updateObj[k] !== undefined) rootSent[k] = this._clone(updateObj[k]);
+                    });
+                    try {
+                        await docRef.set(updateObj, { merge: true });
+                        this.saas.logOp('writes', 1);
+                        Object.keys(rootSent).forEach(k => { this.lastSyncedState[k] = rootSent[k]; });
+                    } catch (e) {
+                        writeErrors.push(e);
+                    }
 
                     // Background Audit Trail
                     if (configDiff) {
@@ -649,10 +700,17 @@ const dataService = {
                         newKeys.add(keyVal);
 
                         const oldItem = oldMap.get(keyVal);
-                        if (!oldItem || JSON.stringify(oldItem) !== JSON.stringify(newItem)) {
+                        if (!oldItem || !this._same(oldItem, newItem)) {
                             // Save single document
-                            await docRef.collection(config.path).doc(keyVal.toString()).set(newItem);
+                            const sentItem = this._clone(newItem);
+                            try {
+                                await docRef.collection(config.path).doc(keyVal.toString()).set(sentItem);
+                            } catch (e) {
+                                writeErrors.push(e);
+                                continue;
+                            }
                             this.saas.logOp('writes', 1);
+                            this._baseUpsert(config.name, config.key, sentItem);
 
                             // Check for technician role changes
                             if (config.name === 'tecnicos' && oldItem && oldItem.Nivel_Acceso !== newItem.Nivel_Acceso) {
@@ -681,23 +739,31 @@ const dataService = {
                     for (const [keyVal] of oldMap) {
                         if (!newKeys.has(keyVal)) {
                             // Delete single document
-                            await docRef.collection(config.path).doc(keyVal.toString()).delete();
+                            try {
+                                await docRef.collection(config.path).doc(keyVal.toString()).delete();
+                            } catch (e) {
+                                writeErrors.push(e);
+                                continue;
+                            }
                             this.saas.logOp('deletes', 1);
+                            this._baseRemove(config.name, config.key, keyVal);
                         }
                     }
                 }
 
-                // Update lastSyncedState ONLY on verified successful write
-                this.lastSyncedState = JSON.parse(JSON.stringify(db));
+                // La linea base ya avanzo documento por documento (solo con lo que se subio de verdad)
+                if (writeErrors.length > 0) throw writeErrors[0];
+                this._saveRetryCount = 0;
                 if (typeof window.updateCloudStatusUI === 'function') {
                     window.updateCloudStatusUI(true, "active");
                 }
             } catch (e) {
                 console.error("Firestore Auto-Sync Error:", e);
-                // Do NOT advance lastSyncedState on error so dirty changes retry
+                // Lo que no se subio sigue "sucio" en la linea base y se reintenta solo
                 if (typeof window.updateCloudStatusUI === 'function') {
                     window.updateCloudStatusUI(false, "offline");
                 }
+                this._scheduleSaveRetry();
             }
         } else {
             // Local offline mode
@@ -907,7 +973,13 @@ const dataService = {
                 if (typeof window.updateUserUI === 'function') window.updateUserUI();
                 if (typeof window.updateSidebarBrand === 'function') window.updateSidebarBrand();
             }
-            this.lastSyncedState = JSON.parse(JSON.stringify(this.cache));
+            // Linea base: solo las claves que la nube y el cache ya comparten (no se copia todo el cache)
+            ['config_taller', 'role_permissions', 'saas_state', 'saas_payments', 'saas_config', 'ingreso_config', 'contadores'].forEach(k => {
+                if (data[k] !== undefined && this.cache[k] !== undefined && this._same(this.cache[k], data[k])) {
+                    if (!this.lastSyncedState) this.lastSyncedState = {};
+                    this.lastSyncedState[k] = this._clone(this.cache[k]);
+                }
+            });
         }, handleSyncError);
         this.listeners.push(rootListener);
 
@@ -926,8 +998,11 @@ const dataService = {
                     
                     if (change.type === "added" || change.type === "modified") {
                         if (idx >= 0) {
-                            // Only update if the item data has actually changed
-                            if (JSON.stringify(this.cache[config.name][idx]) !== JSON.stringify(item)) {
+                            // Si el documento local tiene cambios que aun no se suben, se conserva la version local
+                            // (el guardado pendiente la enviara) y solo se actualiza la linea base.
+                            const synced = this._baseGet(config.name, config.key, item[config.key]);
+                            const localDirty = synced ? !this._same(this.cache[config.name][idx], synced) : true;
+                            if (!localDirty && !this._same(this.cache[config.name][idx], item)) {
                                 this.cache[config.name][idx] = item;
                                 updated = true;
                             }
@@ -935,11 +1010,13 @@ const dataService = {
                             this.cache[config.name].push(item);
                             updated = true;
                         }
+                        this._baseUpsert(config.name, config.key, this._clone(item));
                     } else if (change.type === "removed") {
                         if (idx >= 0) {
                             this.cache[config.name].splice(idx, 1);
                             updated = true;
                         }
+                        this._baseRemove(config.name, config.key, item[config.key]);
                     }
                 });
                 if (updated) {
@@ -966,7 +1043,7 @@ const dataService = {
                         updateNotifications();
                     }
                 }
-                this.lastSyncedState = JSON.parse(JSON.stringify(this.cache));
+                // La linea base ya se actualizo documento por documento (no se copia todo el cache)
             }, handleSyncError);
             this.listeners.push(listener);
         });
