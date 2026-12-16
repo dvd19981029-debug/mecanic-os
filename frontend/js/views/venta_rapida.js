@@ -33,7 +33,7 @@ import {
     showDteErrorModal,
     getNombreProducto
 } from '../utils.js?v=80';
-import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=155';
+import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=156';
 
 export function renderVentaRapida(container) {
     const db = getDatabase();
@@ -697,6 +697,12 @@ export function renderVentaRapida(container) {
         sumLaborEl.textContent = '$ ' + sumLab.toFixed(2);
         subtotalNetoEl.textContent = '$ ' + subtotal.toFixed(2);
         
+        // Solo los productos cuyo formulario tiene Descuento distinto de "NO" participan en la promocion
+        const prodAllowsDiscount = (item) => {
+            const inv = (db.productos || []).find(x => x['ID_ Producto'] === item.id);
+            return inv ? String(inv.Descuento || '').trim().toUpperCase() !== 'NO' : true;
+        };
+        const sumProdElig = tempProducts.reduce((sum, item) => prodAllowsDiscount(item) ? sum + item.price * item.qty : sum, 0);
         let discount = 0;
         let promoRowHtml = '';
         const promoId = promoSelect.value;
@@ -706,10 +712,10 @@ export function renderVentaRapida(container) {
                 discount = sumLab * (parseFloat(promo.Valor || 0) / 100);
                 promoRowHtml = `<div class="summary-row" style="display:flex; justify-content:space-between; color: var(--warning);"><span>Desc. MO (${promo.Valor}%):</span><span>- $ ${discount.toFixed(2)}</span></div>`;
             } else if (promo.Tipo === 'desc_productos') {
-                discount = sumProd * (parseFloat(promo.Valor || 0) / 100);
+                discount = sumProdElig * (parseFloat(promo.Valor || 0) / 100);
                 promoRowHtml = `<div class="summary-row" style="display:flex; justify-content:space-between; color: var(--warning);"><span>Desc. Prod (${promo.Valor}%):</span><span>- $ ${discount.toFixed(2)}</span></div>`;
             } else if (promo.Tipo === 'monto_fijo') {
-                discount = parseFloat(promo.Valor || 0);
+                discount = Math.min(parseFloat(promo.Valor || 0), sumProdElig + sumLab);
                 promoRowHtml = `<div class="summary-row" style="display:flex; justify-content:space-between; color: var(--warning);"><span>Descuento Fijo:</span><span>- $ ${discount.toFixed(2)}</span></div>`;
             }
         }
@@ -1323,8 +1329,12 @@ export function renderVentaRapida(container) {
             
             const promo = (db.promociones || []).find(pr => pr.ID_Promocion === vr.ID_Promocion);
             
+            const prodAllowsDiscount = (item) => {
+                const inv = (db.productos || []).find(x => x['ID_ Producto'] === item.id);
+                return inv ? String(inv.Descuento || '').trim().toUpperCase() !== 'NO' : true;
+            };
             const totalNetBeforeDiscount = 
-                (vr.productos || []).reduce((acc, item) => acc + parseFloat(item.price || 0) * parseInt(item.qty || 1), 0) +
+                (vr.productos || []).reduce((acc, item) => prodAllowsDiscount(item) ? acc + parseFloat(item.price || 0) * parseInt(item.qty || 1) : acc, 0) +
                 (vr.mano_obra || []).reduce((acc, item) => acc + parseFloat(item.price || 0) * parseInt(item.qty || 1), 0);
             
             const flatDiscountFactor = (promo && promo.Tipo === 'monto_fijo' && totalNetBeforeDiscount > 0)
@@ -1334,6 +1344,7 @@ export function renderVentaRapida(container) {
             function getItemDiscountedPrice(item, isLabor) {
                 const rawPrice = parseFloat(item.price || 0);
                 if (!promo) return rawPrice;
+                if (!isLabor && !prodAllowsDiscount(item)) return rawPrice;
                 if (promo.Tipo === 'monto_fijo') {
                     return parseFloat((rawPrice * flatDiscountFactor).toFixed(4));
                 }

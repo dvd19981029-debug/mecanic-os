@@ -2873,8 +2873,13 @@ function openEmitNcDteModal(dteId, presId) {
             : (db.detalle_mano_obra || db['11 Detalle Mano de Obra'] || []).filter(item => item['ID_Presupuesto MO'] === p?.['ID Presupuesto']);
 
         const promo = (db.promociones || []).find(pr => pr.ID_Promocion === p?.ID_Promocion);
+        function ncProdAllowsDiscount(item) {
+            const pid = item.id || item['ID_Producto DPP'];
+            const inv = (db.productos || []).find(x => x['ID_ Producto'] === pid);
+            return inv ? String(inv.Descuento || '').trim().toUpperCase() !== 'NO' : true;
+        }
         const totalNetBeforeDiscount = 
-            prodList.reduce((acc, item) => acc + parseFloat(item.PrecioUnitario || item.price || 0) * parseInt(item.Cantidad || item.qty || 1), 0) +
+            prodList.reduce((acc, item) => ncProdAllowsDiscount(item) ? acc + parseFloat(item.PrecioUnitario || item.price || 0) * parseInt(item.Cantidad || item.qty || 1) : acc, 0) +
             laborList.reduce((acc, item) => acc + parseFloat(item.PrecioUnitario || 0) * parseInt(item.Cantidad || 1), 0);
             
         const flatDiscountFactor = (promo && promo.Tipo === 'monto_fijo' && totalNetBeforeDiscount > 0) 
@@ -2884,6 +2889,7 @@ function openEmitNcDteModal(dteId, presId) {
         function getNcItemDiscountedPrice(item, isLabor) {
             const rawPrice = parseFloat(item.PrecioUnitario || item.price || 0);
             if (!promo) return rawPrice;
+            if (!isLabor && !ncProdAllowsDiscount(item)) return rawPrice;
             if (promo.Tipo === 'monto_fijo') {
                 return parseFloat((rawPrice * flatDiscountFactor).toFixed(4));
             }
