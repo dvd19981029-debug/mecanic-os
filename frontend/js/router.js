@@ -12,7 +12,7 @@ import { renderPresupuestos } from './views/presupuestos.js?v=156';
 import { renderKanban } from './views/kanban.js?v=71';
 
 import { renderFacturador } from './views/facturador.js?v=157';
-import { renderVentaRapida } from './views/venta_rapida.js?v=106';
+import { renderVentaRapida } from './views/venta_rapida.js?v=107';
 import { renderCaja } from './views/caja.js?v=97';
 import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=71';
 import { renderInventario } from './views/inventario.js?v=89';

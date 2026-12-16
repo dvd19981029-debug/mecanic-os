@@ -304,7 +304,7 @@ export function renderVentaRapida(container) {
     const docTypeSelect = document.getElementById('pos-doc-type');
     const observacionesInput = document.getElementById('pos-observaciones');
 
-    function populatePosVehicles(clientCode, selectedVehKey = '') {
+    function populatePosVehicles(clientCode, selectedVehKey = '', selectedVehLabel = '') {
         if (!vehicleSelect) return;
         const rawVehicles = [...(db.vehiculos || []), ...(db['02 Vehiculos'] || [])];
         const vMap = new Map();
@@ -333,6 +333,7 @@ export function renderVentaRapida(container) {
             const details = [placa];
             if (marca || modelo) details.push(`- ${marca} ${modelo}`.trim());
             if (anio) details.push(`(${anio})`);
+            if (v.N_Equipo) details.push(`• Eq: ${v.N_Equipo}`);
             opt.textContent = details.join(' ');
             
             if (selectedVehKey && (vehId === selectedVehKey || v.Placas === selectedVehKey || v.Placa === selectedVehKey)) {
@@ -341,8 +342,19 @@ export function renderVentaRapida(container) {
             vehicleSelect.appendChild(opt);
         });
         
+        if (selectedVehKey && !Array.from(vehicleSelect.options).some(o => o.value === selectedVehKey)) {
+            // El vehiculo guardado en la venta no esta entre los del cliente: se conserva como opcion para no perderlo
+            const keep = document.createElement('option');
+            keep.value = selectedVehKey;
+            keep.textContent = selectedVehLabel || selectedVehKey;
+            keep.selected = true;
+            vehicleSelect.appendChild(keep);
+        }
         if (!selectedVehKey) {
             vehicleSelect.value = '';
+        } else {
+            const match = Array.from(vehicleSelect.options).find(o => o.value === selectedVehKey);
+            if (match) vehicleSelect.value = match.value;
         }
         vehicleSelect.dispatchEvent(new Event('change'));
     }
@@ -1041,7 +1053,8 @@ export function renderVentaRapida(container) {
                     editingVentaRapidaId = vr.ID_Venta_Rapida;
                     
                     clientSelect.value = vr.Cliente || '';
-                    populatePosVehicles(clientSelect.value, vr.ID_Vehiculo || vr.Placas || vr.Placa || '');
+                    clientSelect.dispatchEvent(new Event('change')); // actualiza el texto del buscador de cliente
+                    populatePosVehicles(clientSelect.value, vr.ID_Vehiculo || vr.Placas || vr.Placa || '', vr.Vehiculo || '');
                     if (observacionesInput) {
                         const obsText = vr.Observaciones || vr[' Observaciones'] || '';
                         observacionesInput.value = (obsText === 'Venta directa de mostrador') ? '' : obsText;
