@@ -18,7 +18,7 @@ import {
     getValidEconomicActivityCode,
     calculateElSalvadorPeriodPayroll,
     safe
-} from '../../app.js?v=89';
+} from '../../app.js?v=90';
 import {
     showToast,
     escapeHtml,
@@ -30,7 +30,7 @@ import {
     downloadExcelReport,
     saveDteLogToFirestore
 } from '../utils.js?v=69';
-import { renderSaaSAdminLogin } from './auth.js?v=83';
+import { renderSaaSAdminLogin } from './auth.js?v=84';
 
 export async function renderRegistroSaaS(container) {
     const db = getDatabase();

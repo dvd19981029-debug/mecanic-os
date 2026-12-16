@@ -20,7 +20,7 @@ import {
     calculateElSalvadorPeriodPayroll,
     getBudgetGrandTotal,
     getClientPendingBalance
-} from './js/businessLogic.js?v=69';
+} from './js/businessLogic.js?v=70';
 
 import {
     updateUserUI,
@@ -32,7 +32,7 @@ import {
     setupOfficialCatalogsSelect,
     getGirosOptionsHtml,
     getValidEconomicActivityCode
-} from './js/ui.js?v=87';
+} from './js/ui.js?v=88';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;

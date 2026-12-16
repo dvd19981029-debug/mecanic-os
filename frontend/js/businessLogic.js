@@ -14,6 +14,12 @@ export function getBudgetGrandTotal(budget, db) {
     const sumProd = products.reduce((sum, p) => sum + parseFloat(p.PrecioUnitario || 0) * parseInt(p.Cantidad || 1), 0);
     const sumLab = labor.reduce((sum, l) => sum + parseFloat(l.PrecioUnitario || 0) * parseInt(l.Cantidad || 1), 0);
     const subtotal = sumProd + sumLab;
+    // Solo los productos cuyo formulario tiene Descuento distinto de "NO" participan en la promocion
+    const sumProdElig = products.reduce((sum, p) => {
+        const inv = (db.productos || []).find(x => x['ID_ Producto'] === p['ID_Producto DPP']);
+        const allows = inv ? String(inv.Descuento || '').trim().toUpperCase() !== 'NO' : true;
+        return allows ? sum + parseFloat(p.PrecioUnitario || 0) * parseInt(p.Cantidad || 1) : sum;
+    }, 0);
     
     // Manual discount
     let discount = parseFloat(budget.Descuento || 0);
@@ -26,9 +32,9 @@ export function getBudgetGrandTotal(budget, db) {
             if (promo.Tipo === 'desc_mano_obra') {
                 promoDiscount = sumLab * (parseFloat(promo.Valor || 0) / 100);
             } else if (promo.Tipo === 'desc_productos') {
-                promoDiscount = sumProd * (parseFloat(promo.Valor || 0) / 100);
+                promoDiscount = sumProdElig * (parseFloat(promo.Valor || 0) / 100);
             } else if (promo.Tipo === 'monto_fijo') {
-                promoDiscount = parseFloat(promo.Valor || 0);
+                promoDiscount = Math.min(parseFloat(promo.Valor || 0), sumProdElig + sumLab);
             }
             discount = Math.max(discount, promoDiscount);
         }

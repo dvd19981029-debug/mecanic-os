@@ -17,7 +17,7 @@ import {
     getGirosOptionsHtml,
     getValidEconomicActivityCode,
     calculateElSalvadorPeriodPayroll
-} from '../../app.js?v=89';
+} from '../../app.js?v=90';
 import {
     showToast,
     escapeHtml,
