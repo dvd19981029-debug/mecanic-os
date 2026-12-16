@@ -1152,6 +1152,13 @@ export function renderInvoicingWorkspace(container, presId) {
         const vehicle = db.vehiculos.find(v => v.ID_Vehiculo === p.ID_Vehiculo) || { Placas: p.Placas || 'N/A' };
         const vehicleInfo = `${vehicle.Placas || 'n/a'} ${vehicle.Marca || ''} ${vehicle.Modelo || ''} ${vehicle.Año || vehicle.Anio || ''}`;
         const ws = (db.saas_state && db.saas_state.workshopData) || {};
+        let dteComments = `Presupuesto: ${p['ID Presupuesto']} | Vehículo: ${vehicleInfo.trim()}`;
+        if (ws.features && ws.features.dte_obs_correlativo_equipo) {
+            const obsParts = [];
+            if (p.Correlativo) obsParts.push(`Correlativo: ${p.Correlativo}`);
+            if (vehicle.N_Equipo) obsParts.push(`Equipo: ${vehicle.N_Equipo}`);
+            if (obsParts.length > 0) dteComments = obsParts.join(' | ');
+        }
 
         const dteRetention = (isCCF && retention > 0) ? parseFloat(retention.toFixed(4)) : 0;
 
@@ -1160,7 +1167,7 @@ export function renderInvoicingWorkspace(container, presId) {
             recipient: recipientPayload,
             items: formattedItems,
             retentionIva: dteRetention,
-            comments: `Presupuesto: ${p['ID Presupuesto']} | Vehículo: ${vehicleInfo.trim()}`
+            comments: dteComments
         };
 
         if (payCond === 'CREDITO') {

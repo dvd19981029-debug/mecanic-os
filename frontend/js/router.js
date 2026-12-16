@@ -11,8 +11,8 @@ import { renderRevision21 } from './views/revision21.js?v=82';
 import { renderPresupuestos } from './views/presupuestos.js?v=155';
 import { renderKanban } from './views/kanban.js?v=70';
 
-import { renderFacturador } from './views/facturador.js?v=154';
-import { renderVentaRapida } from './views/venta_rapida.js?v=103';
+import { renderFacturador } from './views/facturador.js?v=155';
+import { renderVentaRapida } from './views/venta_rapida.js?v=104';
 import { renderCaja } from './views/caja.js?v=96';
 import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=70';
 import { renderInventario } from './views/inventario.js?v=88';
@@ -30,7 +30,7 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=104';
+} from './views/saas.js?v=105';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=4';
 import {
     renderLockScreen,
