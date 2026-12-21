@@ -1050,9 +1050,21 @@ const dataService = {
         }, handleSyncError);
         this.listeners.push(rootListener);
 
+        // Al confirmar que hay conexion con el servidor, se sube lo que quedo pendiente en este dispositivo
+        // (cambios hechos sin red o antes de cerrar la app), comparando contra la linea base guardada.
+        if (!employeeMode) {
+            docRef.get({ source: 'server' }).then(() => {
+                setTimeout(() => {
+                    if (this.activeUserUid !== uid) return;
+                    this._baselineTrusted = true;
+                    this._schedulePersistBaseline();
+                    if (this.cache) this.save(this.cache);
+                }, 2500);
+            }).catch(() => {});
+        }
+
         // 2. Setup reactive listeners dynamically for all subcollections
         const serverFirstDone = {};
-        let startupFlushDone = false;
         collectionConfigs.forEach(config => {
             const listener = docRef.collection(config.path).onSnapshot(async (snapshot) => {
                 this.saas.logOp('reads', snapshot.docChanges().length || 1);
@@ -1109,15 +1121,6 @@ const dataService = {
                                 updated = true;
                             }
                         }
-                    }
-                    // Con todas las colecciones leidas, se sube lo que quedo pendiente en este dispositivo (cambios locales sin subir)
-                    if (!startupFlushDone && Object.keys(serverFirstDone).length === collectionConfigs.length) {
-                        startupFlushDone = true;
-                        setTimeout(() => {
-                            this._baselineTrusted = true;
-                            this._schedulePersistBaseline();
-                            if (!this.readOnlyMode && this.cache) this.save(this.cache);
-                        }, 1500);
                     }
                 }
 
