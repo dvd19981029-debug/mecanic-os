@@ -32,7 +32,7 @@ import {
     setupOfficialCatalogsSelect,
     getGirosOptionsHtml,
     getValidEconomicActivityCode
-} from './js/ui.js?v=88';
+} from './js/ui.js?v=89';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;
@@ -497,7 +497,11 @@ function isUserEditing() {
 // Refresh inteligente: cuando Firestore detecta cambios de otro dispositivo,
 // refresca la vista actual sin interrumpir al usuario si está en un formulario activo.
 let _smartRefreshDebounce = null;
-function smartRefreshView(changedCollection) {
+// Colecciones con cambios remotos aun sin reflejar en pantalla (se acumulan para no perder ninguna)
+const _smartPendingCollections = new Set();
+let _smartRefreshRetry = null;
+function smartRefreshView(changedCollection, _retry = 0) {
+    if (changedCollection) _smartPendingCollections.add(changedCollection);
     // Debounce: agrupar múltiples cambios simultáneos en una sola actualización
     clearTimeout(_smartRefreshDebounce);
     _smartRefreshDebounce = setTimeout(() => {
@@ -527,15 +531,22 @@ function smartRefreshView(changedCollection) {
             'caja_movimientos': ['caja', 'taller-dashboard', 'dashboard-bi'],
         };
         
-        const affectedViews = collectionViewMap[changedCollection] || [];
+        const affectedViews = [..._smartPendingCollections].flatMap(c => collectionViewMap[c] || []);
         const viewNeedsRefresh = affectedViews.includes(currentHash);
+        if (!viewNeedsRefresh) _smartPendingCollections.clear();
         
         if (viewNeedsRefresh) {
             // Si el usuario está editando activamente o tiene un formulario/búsqueda abierta,
             // no refrescamos la vista actual para evitar interrumpirle y que pierda datos.
             if (isUserEditing()) {
                 console.log("smartRefreshView: Se omitió el refresco de pantalla para proteger la sesión de edición activa del usuario.");
+                // Se reintenta cuando el usuario termine de escribir (hasta 5 minutos) para que no queden datos viejos en pantalla
+                if (_retry < 75) {
+                    clearTimeout(_smartRefreshRetry);
+                    _smartRefreshRetry = setTimeout(() => smartRefreshView(null, _retry + 1), 4000);
+                }
             } else {
+                _smartPendingCollections.clear();
                 // Mostrar toast discreto informando del cambio
                 if (typeof showToast === 'function') {
                     showToast('🔄 Datos actualizados desde otro dispositivo', 'info');

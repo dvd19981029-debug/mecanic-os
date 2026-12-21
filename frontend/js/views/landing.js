@@ -1,4 +1,4 @@
-import { saveDatabase, setActiveUser } from '../../app.js?v=90';
+import { saveDatabase, setActiveUser } from '../../app.js?v=91';
 import { showToast, html, safe, escapeHtml } from '../utils.js?v=69';
 
 export function renderLanding(container) {

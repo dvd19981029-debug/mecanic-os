@@ -2,7 +2,7 @@
  * Mecanic OS - Dashboard View Module
  */
 
-import { saveDatabase } from '../../app.js?v=90';
+import { saveDatabase } from '../../app.js?v=91';
 
 export function renderTallerDashboard(container) {
     const db = window.getDatabase();
