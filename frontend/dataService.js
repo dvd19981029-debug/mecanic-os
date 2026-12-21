@@ -1065,21 +1065,24 @@ const dataService = {
                     if (!this.cache[config.name]) this.cache[config.name] = [];
                     const idx = this.cache[config.name].findIndex(x => x[config.key] === item[config.key]);
                     
+                    // hasPendingWrites: el documento trae un cambio local que el servidor aun no confirmo
+                    const pendingLocal = !!(change.doc.metadata && change.doc.metadata.hasPendingWrites);
                     if (change.type === "added" || change.type === "modified") {
                         if (idx >= 0) {
                             // Si el documento local tiene cambios que aun no se suben, se conserva la version local
-                            // (el guardado pendiente la enviara) y solo se actualiza la linea base.
+                            // (el guardado pendiente la enviara) y solo se actualiza la linea base con lo que confirmo el servidor.
                             const syncedHash = this._baseHashes(config.name)[item[config.key]];
                             const localDirty = syncedHash === undefined ? true : this._hash(this.cache[config.name][idx]) !== syncedHash;
                             if (!localDirty && !this._same(this.cache[config.name][idx], item)) {
                                 this.cache[config.name][idx] = item;
                                 updated = true;
                             }
+                            if (!localDirty || !pendingLocal) this._baseSet(config.name, config.key, item);
                         } else {
                             this.cache[config.name].push(item);
                             updated = true;
+                            if (!pendingLocal) this._baseSet(config.name, config.key, item);
                         }
-                        this._baseSet(config.name, config.key, item);
                     } else if (change.type === "removed") {
                         if (idx >= 0) {
                             this.cache[config.name].splice(idx, 1);
