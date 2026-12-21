@@ -439,7 +439,18 @@ const dataService = {
             }
         }
 
-        this.lastSyncedState = JSON.parse(JSON.stringify(this.cache));
+        // Linea base de sincronizacion: se recupera la guardada en el dispositivo (lo que de verdad se subio a la nube).
+        // Si no existe (primer arranque con esta version) se parte de la copia local, como antes.
+        let savedBase = null;
+        try { savedBase = await this.getStorageItem('mecanic_os_sync_base'); } catch (e) {}
+        const savedUid = localStorage.getItem('mecanic_os_workshop_uid');
+        if (savedBase && savedBase.h && savedBase.uid && savedBase.uid === savedUid) {
+            this.lastSyncedState = Object.assign({}, savedBase.root || {}, { __h: savedBase.h, __roles: savedBase.roles || {} });
+            this._baselineTrusted = true;
+        } else {
+            this.lastSyncedState = this._buildBaseline(this.cache);
+            this._baselineTrusted = false;
+        }
         return this.cache;
     },
 
@@ -451,23 +462,76 @@ const dataService = {
         return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + this._stable(v[k])).join(',') + '}';
     },
     _same(a, b) { return this._stable(a) === this._stable(b); },
-    _baseArr(name) {
+    // Hash rapido (cyrb53) del contenido de un documento, independiente del orden de los campos
+    _hash(item) {
+        const str = this._stable(item);
+        let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (let i = 0; i < str.length; i++) {
+            const ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    },
+    _ROOT_KEYS: ['config_taller', 'role_permissions', 'saas_state', 'saas_payments', 'saas_config', 'ingreso_config', 'contadores'],
+    _buildBaseline(src) {
+        const base = { __h: {}, __roles: {} };
+        this._ROOT_KEYS.forEach(k => { if (src && src[k] !== undefined) base[k] = this._clone(src[k]); });
+        collectionConfigs.forEach(config => {
+            const h = (base.__h[config.name] = {});
+            ((src && src[config.name]) || []).forEach(it => {
+                const k = it && it[config.key];
+                if (!k) return;
+                h[k] = this._hash(it);
+                if (config.name === 'tecnicos') base.__roles[k] = it.Nivel_Acceso;
+            });
+        });
+        return base;
+    },
+    _ensureBase() {
         if (!this.lastSyncedState) this.lastSyncedState = {};
-        if (!Array.isArray(this.lastSyncedState[name])) this.lastSyncedState[name] = [];
-        return this.lastSyncedState[name];
+        if (!this.lastSyncedState.__h) this.lastSyncedState.__h = {};
+        if (!this.lastSyncedState.__roles) this.lastSyncedState.__roles = {};
+        return this.lastSyncedState;
     },
-    _baseGet(name, key, val) {
-        return this._baseArr(name).find(x => x && x[key] === val);
+    _baseHashes(name) {
+        const b = this._ensureBase();
+        if (!b.__h[name]) b.__h[name] = {};
+        return b.__h[name];
     },
-    _baseUpsert(name, key, item) {
-        const arr = this._baseArr(name);
-        const i = arr.findIndex(x => x && x[key] === item[key]);
-        if (i >= 0) arr[i] = item; else arr.push(item);
+    _baseSet(name, key, item) {
+        this._baseHashes(name)[item[key]] = this._hash(item);
+        if (name === 'tecnicos') this.lastSyncedState.__roles[item[key]] = item.Nivel_Acceso;
+        this._schedulePersistBaseline();
     },
     _baseRemove(name, key, val) {
-        const arr = this._baseArr(name);
-        const i = arr.findIndex(x => x && x[key] === val);
-        if (i >= 0) arr.splice(i, 1);
+        delete this._baseHashes(name)[val];
+        if (name === 'tecnicos') delete this.lastSyncedState.__roles[val];
+        this._schedulePersistBaseline();
+    },
+    // Guarda la linea base en el dispositivo para que, tras cerrar o recargar, se sepa que cambios locales aun no se subieron
+    _schedulePersistBaseline() {
+        if (this._persistBaseTimer) return;
+        this._persistBaseTimer = setTimeout(async () => {
+            this._persistBaseTimer = null;
+            try {
+                const b = this.lastSyncedState;
+                const uid = this.activeUserUid || localStorage.getItem('mecanic_os_workshop_uid');
+                if (!b || !uid) return;
+                const root = {};
+                this._ROOT_KEYS.forEach(k => { if (b[k] !== undefined) root[k] = b[k]; });
+                await this.setStorageItem('mecanic_os_sync_base', { uid, savedAt: Date.now(), root, h: b.__h || {}, roles: b.__roles || {} });
+            } catch (e) { console.warn('No se pudo guardar la linea base de sincronizacion:', e); }
+        }, 1500);
+    },
+    // Evita que una escritura sin conexion deje la cola de guardado colgada para siempre
+    _withTimeout(promise, ms, label) {
+        return new Promise((resolve, reject) => {
+            const t = setTimeout(() => reject(new Error('Tiempo de espera agotado al escribir ' + (label || ''))), ms);
+            promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+        });
     },
 
     // Reintento automatico cuando una escritura a la nube falla (espera creciente, maximo 60s)
@@ -483,6 +547,9 @@ const dataService = {
 
     // Save cache state back to storage with serialization queue and automated granular diffing
     async save(db) {
+        // El cambio se guarda en el dispositivo ya, sin esperar a que terminen los guardados anteriores en la nube
+        this.cache = db;
+        try { await this.setStorageItem('mecanic_os_db', db); } catch (e) {}
         this.saveQueue = this.saveQueue.then(() => this._executeSave(db)).catch(err => {
             console.error("Mecanic OS: Queued save error:", err);
             this.isSaving = false;
@@ -497,7 +564,7 @@ const dataService = {
         }
 
         const hadBaseline = !!this.lastSyncedState;
-        if (!this.lastSyncedState) this.lastSyncedState = {};
+        this._ensureBase();
         const oldCache = this.lastSyncedState;
         const writeErrors = [];
         // Align aliased array references in memory, prioritizing new camelCase keys if they have been reassigned
@@ -631,9 +698,10 @@ const dataService = {
                         if (updateObj[k] !== undefined) rootSent[k] = this._clone(updateObj[k]);
                     });
                     try {
-                        await docRef.set(updateObj, { merge: true });
+                        await this._withTimeout(docRef.set(updateObj, { merge: true }), 20000, 'configuracion');
                         this.saas.logOp('writes', 1);
                         Object.keys(rootSent).forEach(k => { this.lastSyncedState[k] = rootSent[k]; });
+                        this._schedulePersistBaseline();
                     } catch (e) {
                         writeErrors.push(e);
                     }
@@ -682,14 +750,8 @@ const dataService = {
 
                 // 2. Perform automated granular diffing per subcollection
                 for (const config of collectionConfigs) {
-                    const oldItems = oldCache[config.name] || [];
                     const newItems = db[config.name] || [];
-
-                    const oldMap = new Map();
-                    for (const oldItem of oldItems) {
-                        const k = oldItem && oldItem[config.key];
-                        if (k) oldMap.set(k, oldItem);
-                    }
+                    const baseH = this._baseHashes(config.name);
 
                     const newKeys = new Set();
 
@@ -697,30 +759,32 @@ const dataService = {
                     for (const newItem of newItems) {
                         const keyVal = newItem && newItem[config.key];
                         if (!keyVal) continue;
-                        newKeys.add(keyVal);
+                        newKeys.add(String(keyVal));
 
-                        const oldItem = oldMap.get(keyVal);
-                        if (!oldItem || !this._same(oldItem, newItem)) {
+                        const sentItem = this._clone(newItem);
+                        const sentHash = this._hash(sentItem);
+                        if (baseH[keyVal] === undefined || baseH[keyVal] !== sentHash) {
+                            const prevRole = config.name === 'tecnicos' ? this.lastSyncedState.__roles[keyVal] : undefined;
+                            const wasKnown = baseH[keyVal] !== undefined;
                             // Save single document
-                            const sentItem = this._clone(newItem);
                             try {
-                                await docRef.collection(config.path).doc(keyVal.toString()).set(sentItem);
+                                await this._withTimeout(docRef.collection(config.path).doc(keyVal.toString()).set(sentItem), 20000, config.path);
                             } catch (e) {
                                 writeErrors.push(e);
                                 continue;
                             }
                             this.saas.logOp('writes', 1);
-                            this._baseUpsert(config.name, config.key, sentItem);
+                            this._baseSet(config.name, config.key, sentItem);
 
                             // Check for technician role changes
-                            if (config.name === 'tecnicos' && oldItem && oldItem.Nivel_Acceso !== newItem.Nivel_Acceso) {
+                            if (config.name === 'tecnicos' && wasKnown && prevRole !== newItem.Nivel_Acceso) {
                                 this.logAuditEvent({
                                     accion: 'CAMBIO_ROL_EMPLEADO',
                                     modulo: 'Personal y Empleados',
-                                    resumen: `${currentActiveUserName} (${currentActiveUserRole}) cambió el rol de ${newItem.Nombre_Completo || 'empleado'} de "${oldItem.Nivel_Acceso || 'Sin rol'}" a "${newItem.Nivel_Acceso}"`,
+                                    resumen: `${currentActiveUserName} (${currentActiveUserRole}) cambió el rol de ${newItem.Nombre_Completo || 'empleado'} de "${prevRole || 'Sin rol'}" a "${newItem.Nivel_Acceso}"`,
                                     cambios: {
                                         empleado: newItem.Nombre_Completo,
-                                        rol_anterior: oldItem.Nivel_Acceso,
+                                        rol_anterior: prevRole,
                                         rol_nuevo: newItem.Nivel_Acceso
                                     },
                                     workshopId: this.activeUserUid,
@@ -731,16 +795,17 @@ const dataService = {
                     }
 
                     // Find deleted items (with safety guard against uninitialized/corrupted arrays)
-                    if (oldItems.length > 0 && newItems.length === 0) {
-                        console.warn(`Mecanic OS Safety Guard: Omitiendo borrado masivo sospechoso en '${config.name}' (previos: ${oldItems.length}, nuevos: 0).`);
+                    const knownKeys = Object.keys(baseH);
+                    if (knownKeys.length > 0 && newItems.length === 0) {
+                        console.warn(`Mecanic OS Safety Guard: Omitiendo borrado masivo sospechoso en '${config.name}' (previos: ${knownKeys.length}, nuevos: 0).`);
                         continue;
                     }
 
-                    for (const [keyVal] of oldMap) {
-                        if (!newKeys.has(keyVal)) {
+                    for (const keyVal of knownKeys) {
+                        if (!newKeys.has(String(keyVal))) {
                             // Delete single document
                             try {
-                                await docRef.collection(config.path).doc(keyVal.toString()).delete();
+                                await this._withTimeout(docRef.collection(config.path).doc(keyVal.toString()).delete(), 20000, config.path);
                             } catch (e) {
                                 writeErrors.push(e);
                                 continue;
@@ -767,7 +832,7 @@ const dataService = {
             }
         } else {
             // Local offline mode
-            this.lastSyncedState = JSON.parse(JSON.stringify(db));
+            this.lastSyncedState = this._buildBaseline(db);
         }
 
         this.isSaving = false;
@@ -836,6 +901,8 @@ const dataService = {
                 this.cache['45 Pagos VR'] = this.cache.pagos_vr;
             }
             this.lastSyncedState = null;
+            this._baselineTrusted = false;
+            this.removeStorageItem('mecanic_os_sync_base');
         }
 
         this.workshopOwnerUid = uid;
@@ -984,6 +1051,8 @@ const dataService = {
         this.listeners.push(rootListener);
 
         // 2. Setup reactive listeners dynamically for all subcollections
+        const serverFirstDone = {};
+        let startupFlushDone = false;
         collectionConfigs.forEach(config => {
             const listener = docRef.collection(config.path).onSnapshot(async (snapshot) => {
                 this.saas.logOp('reads', snapshot.docChanges().length || 1);
@@ -1000,8 +1069,8 @@ const dataService = {
                         if (idx >= 0) {
                             // Si el documento local tiene cambios que aun no se suben, se conserva la version local
                             // (el guardado pendiente la enviara) y solo se actualiza la linea base.
-                            const synced = this._baseGet(config.name, config.key, item[config.key]);
-                            const localDirty = synced ? !this._same(this.cache[config.name][idx], synced) : true;
+                            const syncedHash = this._baseHashes(config.name)[item[config.key]];
+                            const localDirty = syncedHash === undefined ? true : this._hash(this.cache[config.name][idx]) !== syncedHash;
                             if (!localDirty && !this._same(this.cache[config.name][idx], item)) {
                                 this.cache[config.name][idx] = item;
                                 updated = true;
@@ -1010,7 +1079,7 @@ const dataService = {
                             this.cache[config.name].push(item);
                             updated = true;
                         }
-                        this._baseUpsert(config.name, config.key, this._clone(item));
+                        this._baseSet(config.name, config.key, item);
                     } else if (change.type === "removed") {
                         if (idx >= 0) {
                             this.cache[config.name].splice(idx, 1);
@@ -1019,6 +1088,36 @@ const dataService = {
                         this._baseRemove(config.name, config.key, item[config.key]);
                     }
                 });
+
+                // Primera lectura real del servidor de esta coleccion: se concilia lo local con lo que hay en la nube
+                if (!snapshot.metadata.fromCache && !serverFirstDone[config.name]) {
+                    serverFirstDone[config.name] = true;
+                    if (this._baselineTrusted) {
+                        // Lo que ya estaba sincronizado, sin cambios locales, y ya no existe en la nube: lo borro otro equipo
+                        const serverKeys = new Set(snapshot.docs.map(d => d.id));
+                        const baseH = this._baseHashes(config.name);
+                        const arr = this.cache[config.name] || [];
+                        for (let i = arr.length - 1; i >= 0; i--) {
+                            const k = arr[i] && arr[i][config.key];
+                            if (!k || serverKeys.has(String(k))) continue;
+                            if (baseH[k] !== undefined && baseH[k] === this._hash(arr[i])) {
+                                arr.splice(i, 1);
+                                this._baseRemove(config.name, config.key, k);
+                                updated = true;
+                            }
+                        }
+                    }
+                    // Con todas las colecciones leidas, se sube lo que quedo pendiente en este dispositivo (cambios locales sin subir)
+                    if (!startupFlushDone && Object.keys(serverFirstDone).length === collectionConfigs.length) {
+                        startupFlushDone = true;
+                        setTimeout(() => {
+                            this._baselineTrusted = true;
+                            this._schedulePersistBaseline();
+                            if (!this.readOnlyMode && this.cache) this.save(this.cache);
+                        }, 1500);
+                    }
+                }
+
                 if (updated) {
                     // Sync alias references in memory
                     this.cache['21 Detalle Presupuesto Producto'] = this.cache.detalle_productos;
@@ -1060,6 +1159,9 @@ const dataService = {
     // Desconectar completamente (cierre de sesión / logout real)
     async disconnect() {
         this.stopSync();
+        this.lastSyncedState = null;
+        this._baselineTrusted = false;
+        try { await this.removeStorageItem('mecanic_os_sync_base'); } catch (e) {}
         this.activeUserUid = null;
         this.workshopOwnerUid = null;
         this.readOnlyMode = false;
