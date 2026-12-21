@@ -11,8 +11,8 @@ import { renderRevision21 } from './views/revision21.js?v=85';
 import { renderPresupuestos } from './views/presupuestos.js?v=160';
 import { renderKanban } from './views/kanban.js?v=72';
 
-import { renderFacturador } from './views/facturador.js?v=161';
-import { renderVentaRapida } from './views/venta_rapida.js?v=111';
+import { renderFacturador } from './views/facturador.js?v=162';
+import { renderVentaRapida } from './views/venta_rapida.js?v=112';
 import { renderCaja } from './views/caja.js?v=98';
 import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=72';
 import { renderInventario } from './views/inventario.js?v=90';
