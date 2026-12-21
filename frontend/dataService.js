@@ -686,6 +686,14 @@ const dataService = {
                                      (db.saas_state && db.saas_state.workshopData && db.saas_state.workshopData.nombre) ||
                                      'Taller';
 
+                // Nunca se sube la configuracion del taller desde un equipo que aun no leyo la de la nube:
+                // su copia local puede ser la de fabrica (IVA, formato, colores...) y pisaria la real.
+                if (this._rootSeenUid !== (this.activeUserUid || localStorage.getItem('mecanic_os_workshop_uid'))) {
+                    this._ROOT_KEYS.forEach(k => { delete updateObj[k]; });
+                    configDiff = null;
+                    rolesDiff = null;
+                }
+
                 if (Object.keys(updateObj).length > 0) {
                     updateObj.updatedAt = new Date().toISOString();
                     updateObj.updatedBy = (typeof currentFirebaseUser !== 'undefined' && currentFirebaseUser) ? currentFirebaseUser.email : 'system';
@@ -941,14 +949,20 @@ const dataService = {
         // 1. Listen to Root document updates (Metadata & Configs)
         const rootListener = docRef.onSnapshot(async (doc) => {
             this.saas.logOp('reads', 1);
-            if (!doc.exists) return;
+            if (!doc.exists) {
+                // El servidor confirmo que el taller aun no tiene configuracion guardada: ya se puede escribir la local
+                if (!(doc.metadata && doc.metadata.fromCache)) this._rootSeenUid = uid;
+                return;
+            }
             // Ignore snapshots if local writes are in progress or pending server confirmation
             if (doc.metadata && doc.metadata.hasPendingWrites) {
                 return;
             }
-            if (this.isSaving) {
+            // La primera lectura siempre se procesa (aunque haya un guardado en curso): trae la configuracion real del taller
+            if (this.isSaving && this._rootSeenUid === uid) {
                 return;
             }
+            this._rootSeenUid = uid;
 
             const data = doc.data();
             let changed = false;
