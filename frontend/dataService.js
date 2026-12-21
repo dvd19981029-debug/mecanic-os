@@ -511,19 +511,27 @@ const dataService = {
         if (name === 'tecnicos') delete this.lastSyncedState.__roles[val];
         this._schedulePersistBaseline();
     },
+    // Guarda la linea base en el dispositivo inmediatamente (cancela cualquier guardado diferido pendiente)
+    async _persistBaselineNow() {
+        if (this._persistBaseTimer) {
+            clearTimeout(this._persistBaseTimer);
+            this._persistBaseTimer = null;
+        }
+        try {
+            const b = this.lastSyncedState;
+            const uid = this.activeUserUid || localStorage.getItem('mecanic_os_workshop_uid');
+            if (!b || !uid) return;
+            const root = {};
+            this._ROOT_KEYS.forEach(k => { if (b[k] !== undefined) root[k] = b[k]; });
+            await this.setStorageItem('mecanic_os_sync_base', { uid, savedAt: Date.now(), root, h: b.__h || {}, roles: b.__roles || {} });
+        } catch (e) { console.warn('No se pudo guardar la linea base de sincronizacion:', e); }
+    },
     // Guarda la linea base en el dispositivo para que, tras cerrar o recargar, se sepa que cambios locales aun no se subieron
     _schedulePersistBaseline() {
         if (this._persistBaseTimer) return;
-        this._persistBaseTimer = setTimeout(async () => {
+        this._persistBaseTimer = setTimeout(() => {
             this._persistBaseTimer = null;
-            try {
-                const b = this.lastSyncedState;
-                const uid = this.activeUserUid || localStorage.getItem('mecanic_os_workshop_uid');
-                if (!b || !uid) return;
-                const root = {};
-                this._ROOT_KEYS.forEach(k => { if (b[k] !== undefined) root[k] = b[k]; });
-                await this.setStorageItem('mecanic_os_sync_base', { uid, savedAt: Date.now(), root, h: b.__h || {}, roles: b.__roles || {} });
-            } catch (e) { console.warn('No se pudo guardar la linea base de sincronizacion:', e); }
+            this._persistBaselineNow();
         }, 1500);
     },
     // Evita que una escritura sin conexion deje la cola de guardado colgada para siempre
@@ -826,6 +834,7 @@ const dataService = {
 
                 // La linea base ya avanzo documento por documento (solo con lo que se subio de verdad)
                 if (writeErrors.length > 0) throw writeErrors[0];
+                await this._persistBaselineNow();
                 this._saveRetryCount = 0;
                 if (typeof window.updateCloudStatusUI === 'function') {
                     window.updateCloudStatusUI(true, "active");
