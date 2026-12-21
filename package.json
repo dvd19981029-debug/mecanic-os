@@ -4,7 +4,8 @@
   "description": "Sistema premium de gestión de talleres mecánicos y facturación electrónica para El Salvador. Basado en el esquema de base de datos de Grupo Gema.",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "bump": "node scripts/bump-version.mjs"
   },
   "repository": {
     "type": "git",

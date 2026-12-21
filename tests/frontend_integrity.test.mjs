@@ -83,4 +83,16 @@ describe('Integridad del frontend', () => {
             });
         }, `Error de sintaxis en ${correlativoFile}`);
     });
+
+    test('d) Carpeta legacy public/ no existe y scripts/bump-version.mjs tiene sintaxis ESM válida (node --check)', () => {
+        const repoRoot = path.resolve(__dirname, '..');
+        const legacyPublicDir = path.join(repoRoot, 'public');
+        assert.equal(fs.existsSync(legacyPublicDir), false, 'La carpeta legacy public/ no debe existir');
+
+        const bumpScriptPath = path.join(repoRoot, 'scripts/bump-version.mjs');
+        assert.equal(fs.existsSync(bumpScriptPath), true, 'scripts/bump-version.mjs debe existir');
+        assert.doesNotThrow(() => {
+            execFileSync(process.execPath, ['--check', bumpScriptPath], { stdio: 'pipe' });
+        }, `Error de sintaxis en ${bumpScriptPath}`);
+    });
 });
