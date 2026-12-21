@@ -3,7 +3,7 @@
  */
 
 import { renderTallerDashboard } from './views/dashboard.js?v=72';
-import { renderConfiguracion } from './views/configuracion.js?v=93';
+import { renderConfiguracion } from './views/configuracion.js?v=94';
 import { renderLanding } from './views/landing.js?v=80';
 import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=100';
 import { renderVehiculos } from './views/vehiculos.js?v=102';
