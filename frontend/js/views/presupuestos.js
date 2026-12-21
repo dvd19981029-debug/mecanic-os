@@ -7,12 +7,12 @@ import {
     showToast,
     escapeHtml
 } from '../utils.js?v=92';
-import { renderBudgetEditor } from './presupuestos/editor.js?v=1';
+import { renderBudgetEditor } from './presupuestos/editor.js?v=2';
 import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=1';
 import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=1';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
-export { renderBudgetEditor } from './presupuestos/editor.js?v=1';
+export { renderBudgetEditor } from './presupuestos/editor.js?v=2';
 export { getBudgetFullHtml, exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=1';
 export { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=1';
 

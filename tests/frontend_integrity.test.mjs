@@ -95,4 +95,81 @@ describe('Integridad del frontend', () => {
             execFileSync(process.execPath, ['--check', bumpScriptPath], { stdio: 'pipe' });
         }, `Error de sintaxis en ${bumpScriptPath}`);
     });
+
+    test('e) Sintaxis ESM válida en TODOS los archivos de frontend/js/**/*.js (node --input-type=module --check)', () => {
+        const jsDir = path.join(FRONTEND_DIR, 'js');
+        const files = walkJsFiles(jsDir);
+        assert.ok(files.length > 0, 'Deberían existir archivos JS en frontend/js');
+
+        const failures = [];
+        for (const file of files) {
+            const src = fs.readFileSync(file, 'utf8');
+            try {
+                execFileSync(process.execPath, ['--input-type=module', '--check'], {
+                    input: src,
+                    stdio: ['pipe', 'pipe', 'pipe']
+                });
+            } catch (err) {
+                const detail = err.stderr ? err.stderr.toString('utf8').trim() : err.message;
+                failures.push(`${path.relative(FRONTEND_DIR, file)}: ${detail}`);
+            }
+        }
+
+        assert.deepEqual(failures, [], `Errores de sintaxis ESM detectados:\n${failures.join('\n')}`);
+    });
+
+    test('f) Grafo global de imports en frontend/js/**/*.js tiene 0 dependencias circulares (DFS)', () => {
+        const jsDir = path.join(FRONTEND_DIR, 'js');
+        const files = walkJsFiles(jsDir);
+        const fileSet = new Set(files);
+        const importRegex = /(?:(?:import|export)\b[^;'"]*?\bfrom\s+|import\s*\(\s*|import\s+)['"](\.\.?\/[^'"\n]+)['"]/g;
+
+        const graph = new Map();
+        for (const file of files) {
+            const src = fs.readFileSync(file, 'utf8');
+            const dir = path.dirname(file);
+            const deps = new Set();
+            for (const match of src.matchAll(importRegex)) {
+                const cleanSpec = match[1].split('?')[0].split('#')[0];
+                const resolved = path.resolve(dir, cleanSpec);
+                if (fileSet.has(resolved)) {
+                    deps.add(resolved);
+                }
+            }
+            graph.set(file, Array.from(deps));
+        }
+
+        const state = new Map(); // 0/undefined: no visitado, 1: en pila, 2: visitado
+        const stack = [];
+        const cycles = [];
+
+        function dfs(node) {
+            state.set(node, 1);
+            stack.push(node);
+
+            for (const next of graph.get(node) || []) {
+                const nextState = state.get(next) || 0;
+                if (nextState === 1) {
+                    const idx = stack.indexOf(next);
+                    const cyclePath = [...stack.slice(idx), next]
+                        .map((p) => path.relative(FRONTEND_DIR, p))
+                        .join(' -> ');
+                    cycles.push(cyclePath);
+                } else if (nextState === 0) {
+                    dfs(next);
+                }
+            }
+
+            stack.pop();
+            state.set(node, 2);
+        }
+
+        for (const file of files) {
+            if ((state.get(file) || 0) === 0) {
+                dfs(file);
+            }
+        }
+
+        assert.deepEqual(cycles, [], `Dependencias circulares detectadas:\n${cycles.join('\n')}`);
+    });
 });

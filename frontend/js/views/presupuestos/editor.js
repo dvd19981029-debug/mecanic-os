@@ -20,7 +20,7 @@ import { stripProductApplication, calculateBudgetTotals } from './totals.js?v=1'
 import { exportBudgetPDF, downloadBudgetPdf } from './pdf_export.js?v=1';
 import { openSendBudgetEmailModal } from './email_modals.js?v=1';
 
-export function renderBudgetEditor(container, budget, onBack) {
+export function renderBudgetEditor(container, budget) {
     const db = getDatabase();
     const isNew = (budget === null);
     const activeUser = getActiveUser();
@@ -450,7 +450,7 @@ export function renderBudgetEditor(container, budget, onBack) {
             saveDatabase(db);
         };
 
-        if (immediate) {
+        if (immediate === true) {
             clearTimeout(_autoSaveTimer);
             performAutoSave();
         } else {

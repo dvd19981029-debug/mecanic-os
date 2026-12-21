@@ -6,13 +6,13 @@ import { renderTallerDashboard } from './views/dashboard.js?v=72';
 import { renderConfiguracion } from './views/configuracion.js?v=94';
 import { renderLanding } from './views/landing.js?v=80';
 import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=100';
-import { renderVehiculos } from './views/vehiculos.js?v=102';
+import { renderVehiculos } from './views/vehiculos.js?v=103';
 import { renderRevision21 } from './views/revision21.js?v=85';
-import { renderPresupuestos } from './views/presupuestos.js?v=160';
+import { renderPresupuestos } from './views/presupuestos.js?v=161';
 import { renderKanban } from './views/kanban.js?v=72';
 
-import { renderFacturador } from './views/facturador.js?v=162';
-import { renderVentaRapida } from './views/venta_rapida.js?v=112';
+import { renderFacturador } from './views/facturador.js?v=163';
+import { renderVentaRapida } from './views/venta_rapida.js?v=113';
 import { renderCaja } from './views/caja.js?v=98';
 import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=72';
 import { renderInventario } from './views/inventario.js?v=90';
@@ -20,7 +20,7 @@ import { renderGastos } from './views/gastos.js?v=96';
 import { renderDashboardBI } from './views/dashboard_bi.js?v=72';
 import { renderPlanilla } from './views/planilla.js?v=72';
 import { renderComisiones } from './views/comisiones.js?v=72';
-import { renderTrabajosTaller } from './views/trabajos.js?v=81';
+import { renderTrabajosTaller } from './views/trabajos.js?v=82';
 import { renderIngresos } from './views/ingresos.js?v=93';
 import { renderLibrosIVA } from './views/libros_iva.js?v=14';
 import {

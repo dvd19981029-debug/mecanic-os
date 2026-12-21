@@ -159,7 +159,7 @@ export function detectModifiedFrontendJs(rootDir = DEFAULT_ROOT) {
     const detected = new Set();
 
     try {
-        const statusOut = execFileSync('git', ['status', '--porcelain'], {
+        const statusOut = execFileSync('git', ['-c', 'core.quotePath=false', 'status', '--porcelain'], {
             cwd: resolvedRoot,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe']
@@ -179,7 +179,7 @@ export function detectModifiedFrontendJs(rootDir = DEFAULT_ROOT) {
     }
 
     try {
-        const diffOut = execFileSync('git', ['diff', '--name-only'], {
+        const diffOut = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only'], {
             cwd: resolvedRoot,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe']
@@ -215,7 +215,9 @@ function parseCliArgs(argv) {
             i++;
         } else if (arg.startsWith('--root=')) {
             rootDir = path.resolve(arg.slice('--root='.length));
-        } else if (!arg.startsWith('-')) {
+        } else if (arg.startsWith('-')) {
+            throw new Error(`Flag desconocido: ${arg}`);
+        } else {
             targets.push(arg);
         }
     }
@@ -250,5 +252,10 @@ function runCli(argv) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-    runCli(process.argv.slice(2));
+    try {
+        runCli(process.argv.slice(2));
+    } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exit(1);
+    }
 }

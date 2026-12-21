@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { bumpVersions } from '../scripts/bump-version.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BUMP_SCRIPT = path.resolve(__dirname, '../scripts/bump-version.mjs');
 
 function createTempFixture() {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mecanic-os-bump-'));
@@ -157,6 +162,30 @@ describe('scripts/bump-version.mjs', () => {
             assert.deepEqual(unrefRes.changes, []);
             assert.deepEqual(unrefRes.modifiedFiles, []);
 
+            assert.equal(fs.readFileSync(path.join(tmpRoot, 'frontend/index.html'), 'utf8'), beforeHtml);
+        } finally {
+            fs.rmSync(tmpRoot, { recursive: true, force: true });
+        }
+    });
+
+    test('e) CLI falla con código != 0 ante un flag desconocido y no modifica archivos', () => {
+        const tmpRoot = createTempFixture();
+        try {
+            const beforeRouter = fs.readFileSync(path.join(tmpRoot, 'frontend/js/router.js'), 'utf8');
+            const beforeMain = fs.readFileSync(path.join(tmpRoot, 'frontend/js/main.js'), 'utf8');
+            const beforeHtml = fs.readFileSync(path.join(tmpRoot, 'frontend/index.html'), 'utf8');
+
+            const proc = spawnSync(
+                process.execPath,
+                [BUMP_SCRIPT, '--dryrun', '--root', tmpRoot, 'frontend/js/views/presupuestos.js'],
+                { encoding: 'utf8' }
+            );
+
+            assert.notEqual(proc.status, 0, 'Debe salir con código distinto de cero ante un flag desconocido');
+            assert.match(proc.stderr, /Flag desconocido: --dryrun/);
+
+            assert.equal(fs.readFileSync(path.join(tmpRoot, 'frontend/js/router.js'), 'utf8'), beforeRouter);
+            assert.equal(fs.readFileSync(path.join(tmpRoot, 'frontend/js/main.js'), 'utf8'), beforeMain);
             assert.equal(fs.readFileSync(path.join(tmpRoot, 'frontend/index.html'), 'utf8'), beforeHtml);
         } finally {
             fs.rmSync(tmpRoot, { recursive: true, force: true });
