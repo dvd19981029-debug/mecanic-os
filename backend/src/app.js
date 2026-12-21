@@ -5,13 +5,17 @@ const path = require('path');
 const wompiRoutes = require('./routes/wompiRoutes');
 const dteRoutes = require('./routes/dteRoutes');
 const utilsRoutes = require('./routes/utilsRoutes');
+const { corsOptions, rateLimit } = require('./middleware/security');
 
 const app = express();
+app.set('trust proxy', 1); // Render va detras de un proxy: necesario para limitar por IP real
 
 // Middlewares globales
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(cors(corsOptions));
+app.use('/api', rateLimit(240));
+app.use('/api/log-error', (req, res, next) => (Number(req.headers['content-length'] || 0) > 102400 ? res.status(413).end() : next()));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
 // Registrar rutas de la API
 app.use('/api/wompi', wompiRoutes);

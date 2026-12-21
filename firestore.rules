@@ -25,52 +25,69 @@ service cloud.firestore {
     }
     
     // ============================================================
-    // SOLICITUDES SAAS (Registro de nuevos talleres)
+    // FUNCIONES AUXILIARES
+    // ============================================================
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ["dvd19981029@gmail.com", "amejia2998@gmail.com"];
+    }
+    function isOwner(id) {
+      return request.auth != null && request.auth.uid == id;
+    }
+    // Campos que el propio taller puede cambiar en su solicitud (firma de terminos, enlace de pago Wompi)
+    function ownerKeysOk() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['termsSigned', 'privacyAccepted', 'privacyPolicyVersion', 'signatureName', 'signedAt', 'uid', 'status', 'idEnlace', 'urlEnlace', 'cupon_usado', 'precio_mensual'])
+        && (!changed.hasAny(['status'])
+            || (request.resource.data.status == 'active'
+                && resource.data.status in ['approved_terms_pending', 'aprobado', 'approved', 'active']));
+    }
+
+    // ============================================================
+    // SOLICITUDES SAAS (Registro y estado de cada taller)
     // ============================================================
     match /saas_requests/{requestId} {
-      // Permitir la creación (escritura inicial) a cualquiera (para que los nuevos talleres puedan registrarse)
-      allow create: if true;
-      
-      // Permitir leer y actualizar si conocen el requestId (los solicitantes leen su propio estado)
-      allow get, update: if true;
-      
-      // Solo el correo del administrador de la plataforma puede listar o borrar solicitudes
-      allow list, delete: if request.auth != null && request.auth.token.email in ["dvd19981029@gmail.com", "amejia2998@gmail.com"];
+      // El taller solo ve y firma su propia solicitud (el ID es su UID); el admin gestiona todas.
+      allow get: if isAdmin() || isOwner(requestId);
+      // El registro crea la solicitud ya autenticado con la cuenta nueva y en estado pendiente.
+      allow create: if isAdmin() || (isOwner(requestId) && request.resource.data.status == 'pendiente');
+      allow update: if isAdmin() || (isOwner(requestId) && ownerKeysOk());
+      allow list, delete: if isAdmin();
     }
     
     // ============================================================
-    // PLANES Y CUPONES (Catálogo comercial)
+    // PLANES Y CUPONES (Catalogo comercial)
     // ============================================================
+    // La pagina de registro los lee antes de iniciar sesion; solo el admin puede modificarlos.
     match /saas_plans/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /saas_coupons/{docId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
     
     // ============================================================
-    // MÉTRICAS SAAS (Para el super admin)
+    // METRICAS SAAS (Para el super admin)
     // ============================================================
     match /saas_metrics/{document=**} {
-      // Solo el correo del administrador de la plataforma puede ver o modificar métricas globales
-      allow read, write: if request.auth != null && request.auth.token.email in ["dvd19981029@gmail.com", "amejia2998@gmail.com"];
+      allow read, write: if isAdmin();
     }
 
     // ============================================================
     // LOGS DE APIS DTE (Para el super admin)
     // ============================================================
     match /dte_api_logs/{docId} {
-      allow read, write: if request.auth != null && request.auth.token.email in ["dvd19981029@gmail.com", "amejia2998@gmail.com"];
+      allow read, write: if isAdmin();
     }
     
     // ============================================================
-    // AUDITORÍA PRIVADA DE TALLERES (Solo Super Admin puede leer)
+    // AUDITORIA PRIVADA DE TALLERES (Solo Super Admin puede leer)
     // ============================================================
     match /saas_audit_logs/{docId} {
-      // Cualquier taller puede generar/registrar una entrada de auditoría
-      allow create: if true;
-      // Solo el super admin puede leer o gestionar los registros
-      allow read, delete: if request.auth != null && request.auth.token.email in ["dvd19981029@gmail.com", "amejia2998@gmail.com"];
+      // Solo talleres con sesion iniciada pueden registrar entradas
+      allow create: if request.auth != null;
+      allow read, delete: if isAdmin();
     }
     
   }

@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const utilsController = require('../controllers/utilsController');
+const { requireAuth, rateLimit } = require('../middleware/security');
 
 // Support both JSON parsing and plain text parsing for error logging
-router.post('/log-error', express.json(), express.text({ type: '*/*' }), (req, res, next) => {
+router.post('/log-error', rateLimit(30), express.json({ limit: '100kb' }), express.text({ type: '*/*', limit: '100kb' }), (req, res, next) => {
     if (typeof req.body === 'string') {
         try {
             req.body = JSON.parse(req.body);
@@ -14,6 +15,6 @@ router.post('/log-error', express.json(), express.text({ type: '*/*' }), (req, r
     next();
 }, utilsController.logError);
 
-router.post('/export/excel', express.json({ limit: '50mb' }), utilsController.exportExcel);
+router.post('/export/excel', requireAuth, rateLimit(20), express.json({ limit: '25mb' }), utilsController.exportExcel);
 
 module.exports = router;
