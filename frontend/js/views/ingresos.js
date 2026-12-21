@@ -12,7 +12,7 @@ import {
     renderPhotoPrintHtml,
     bindLightboxTriggers
 } from '../imageService.js';
-import { assignBudgetCorrelativo } from '../correlativo.js?v=1';
+import { assignBudgetCorrelativo } from '../correlativo.js?v=2';
 
 const DEFAULT_INGRESO_CONFIG = {
     pilotos: [

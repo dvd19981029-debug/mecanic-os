@@ -33,8 +33,8 @@ import {
     saveDteLogToFirestore,
     showDteErrorModal
 } from '../utils.js?v=69';
-import { exportBudgetPDF, calculateBudgetTotals } from './presupuestos.js?v=157';
-import { assignBudgetCorrelativo } from '../correlativo.js?v=1';
+import { exportBudgetPDF, calculateBudgetTotals } from './presupuestos.js?v=158';
+import { assignBudgetCorrelativo } from '../correlativo.js?v=2';
 
 // Expose functions globally for other views (like clientes_vehiculos)
 window.viewDtePdf = viewDtePdf;

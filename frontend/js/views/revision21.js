@@ -35,7 +35,7 @@ import {
     renderPhotoPrintHtml,
     bindLightboxTriggers
 } from '../imageService.js';
-import { assignBudgetCorrelativo } from '../correlativo.js?v=1';
+import { assignBudgetCorrelativo } from '../correlativo.js?v=2';
 
 export function renderRevision21(container, queryParams) {
     const db = getDatabase();

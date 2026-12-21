@@ -31,7 +31,7 @@ import {
     matchesMultiFieldSearch,
     getNombreProducto
 } from '../utils.js?v=92';
-import { peekNextBudgetCorrelativo, assignBudgetCorrelativo } from '../correlativo.js?v=1';
+import { peekNextBudgetCorrelativo, assignBudgetCorrelativo } from '../correlativo.js?v=2';
 
 function stripProductApplication(desc, prod) {
     if (!desc || typeof desc !== 'string') return desc || '';
