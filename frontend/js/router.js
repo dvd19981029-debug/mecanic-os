@@ -2,7 +2,7 @@
  * Mecanic OS - Routing & Navigation Module
  */
 
-import { renderTallerDashboard } from './views/dashboard.js?v=72';
+import { renderTallerDashboard } from './views/dashboard.js?v=73';
 import { renderConfiguracion } from './views/configuracion.js?v=94';
 import { renderLanding } from './views/landing.js?v=81';
 import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=100';
@@ -30,12 +30,12 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=109';
+} from './views/saas.js?v=110';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=4';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
-} from './views/auth.js?v=85';
+} from './views/auth.js?v=86';
 
 import {
     getActiveUser,

@@ -2005,4 +2005,297 @@ tr:nth-last-child(2) .dte-actions-dropdown {
     box-shadow: 0 -4px 12px rgba(0,0,0,0.5);
 }
 
+/* ====================================================
+   CLAYMORPHISM SHELL: SIDEBAR & TOP HEADER
+   ==================================================== */
+.app-container:has(.dashboard-clay) {
+    background: linear-gradient(165deg, #f4f1ea 0%, #eef1f6 52%, #e9edf4 100%);
+}
+
+.main-content:has(.dashboard-clay),
+#view-container:has(.dashboard-clay) {
+    background: linear-gradient(165deg, #f4f1ea 0%, #eef1f6 52%, #e9edf4 100%);
+    color: #182132;
+}
+
+.sidebar {
+    --clay-sidebar-bg: #faf9f6;
+    --clay-ink: #182132;
+    --clay-ink-soft: #465266;
+    --clay-ink-muted: #5a667a;
+    --clay-cobalt: #2855d6;
+    --clay-cobalt-soft: #e6edfc;
+    --clay-well: #e6eaf2;
+
+    background: linear-gradient(180deg, #fcfbf9 0%, #f4f6fa 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow:
+        12px 0 28px -18px rgba(24, 33, 50, 0.16),
+        inset -1px 0 0 rgba(24, 33, 50, 0.06),
+        inset 4px 0 12px rgba(255, 255, 255, 0.9);
+    color: var(--clay-ink);
+    padding: 1.25rem 0.95rem;
+}
+
+.sidebar .sidebar-header {
+    margin-bottom: 1.25rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 10px 20px -12px rgba(24, 33, 50, 0.16),
+        inset 0 4px 8px rgba(255, 255, 255, 0.95),
+        inset 0 -4px 8px rgba(154, 165, 188, 0.22);
+}
+
+.sidebar .logo {
+    gap: 0.65rem;
+}
+
+.sidebar .logo-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 1rem;
+    background: var(--clay-cobalt);
+    color: #ffffff;
+    -webkit-background-clip: initial;
+    -webkit-text-fill-color: #ffffff;
+    filter: none;
+    box-shadow:
+        0 8px 14px -6px rgba(40, 85, 214, 0.45),
+        inset 0 3px 6px rgba(255, 255, 255, 0.34),
+        inset 0 -4px 7px rgba(17, 36, 108, 0.42);
+}
+
+.sidebar .logo-text {
+    color: var(--clay-ink);
+    font-size: 1.32rem;
+}
+
+.sidebar .logo-text span {
+    color: var(--clay-cobalt);
+}
+
+.sidebar .brand-tag {
+    color: var(--clay-ink-muted);
+    padding-left: 2.9rem;
+    font-size: 0.68rem;
+    margin-top: 0.1rem;
+}
+
+.sidebar .menu-section {
+    color: var(--clay-ink-muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    margin: 0.9rem 0 0.35rem 0.45rem;
+}
+
+.sidebar .menu-item {
+    gap: 0.7rem;
+    padding: 0.5rem 0.65rem;
+    color: var(--clay-ink-soft);
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 16px;
+    border-left: none;
+    transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+}
+
+.sidebar .menu-item i {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    background: #eef2f9;
+    color: var(--clay-cobalt);
+    box-shadow:
+        0 4px 8px -5px rgba(24, 33, 50, 0.2),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9),
+        inset 0 -2px 4px rgba(154, 165, 188, 0.22);
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* Color-coded clay icon tiles by route group */
+.sidebar .menu-item[data-route="facturador"] i,
+.sidebar .menu-item[data-route="venta-rapida"] i,
+.sidebar .menu-item[data-route="caja"] i,
+.sidebar .menu-item[data-route="cuentas-cobrar"] i {
+    background: #e4f4eb;
+    color: #15803d;
+}
+
+.sidebar .menu-item[data-route="inventario"] i,
+.sidebar .menu-item[data-route="gastos"] i,
+.sidebar .menu-item[data-route="planilla"] i,
+.sidebar .menu-item[data-route="comisiones"] i {
+    background: #fbece5;
+    color: #d45525;
+}
+
+.sidebar .menu-item[data-route="dashboard-bi"] i,
+.sidebar .menu-item[data-route="libros-iva"] i {
+    background: #efe9fb;
+    color: #6d3ec4;
+}
+
+.sidebar .menu-item[data-route="configuracion"] i {
+    background: #e2f3f1;
+    color: #0f766e;
+}
+
+.sidebar .menu-item:hover {
+    color: var(--clay-ink);
+    background: #ffffff;
+    box-shadow:
+        0 8px 16px -10px rgba(24, 33, 50, 0.18),
+        inset 0 3px 6px rgba(255, 255, 255, 0.95);
+    transform: translateX(2px);
+}
+
+.sidebar .menu-item.active {
+    color: #ffffff;
+    background: var(--clay-cobalt);
+    font-weight: 700;
+    box-shadow:
+        0 10px 20px -8px rgba(40, 85, 214, 0.45),
+        inset 0 3px 6px rgba(255, 255, 255, 0.32),
+        inset 0 -4px 7px rgba(17, 36, 108, 0.4);
+}
+
+.sidebar .menu-item.active i {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3);
+}
+
+.sidebar .sidebar-footer {
+    padding: 0.7rem 0.75rem;
+    border-top: none;
+    margin-top: 1rem;
+    border-radius: 18px;
+    background: var(--clay-well);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+        inset 0 4px 8px rgba(132, 145, 170, 0.24),
+        inset 0 -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+.sidebar .avatar {
+    border-color: #ffffff;
+    box-shadow: 0 4px 10px -4px rgba(24, 33, 50, 0.25);
+}
+
+.sidebar .user-name {
+    color: var(--clay-ink);
+    font-weight: 700;
+}
+
+.sidebar .user-role {
+    color: var(--clay-ink-muted);
+}
+
+.sidebar .sidebar-footer .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--clay-ink-soft);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 4px 8px -4px rgba(24, 33, 50, 0.16),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+    display: inline-grid;
+    place-items: center;
+}
+
+.sidebar .sidebar-footer .icon-btn:hover {
+    color: var(--clay-cobalt);
+    transform: translateY(-1px);
+}
+
+/* Top Header Claymorphism */
+.top-header {
+    background: rgba(250, 249, 246, 0.94);
+    border-bottom: 1px solid rgba(24, 33, 50, 0.08);
+    box-shadow:
+        0 10px 24px -16px rgba(24, 33, 50, 0.18),
+        inset 0 4px 8px rgba(255, 255, 255, 0.95);
+    min-height: 64px;
+    height: auto;
+    padding: 0.75rem 1.5rem;
+    color: #182132;
+}
+
+.top-header #view-title {
+    color: #182132;
+    font-family: 'Outfit', system-ui, sans-serif;
+    font-weight: 800;
+}
+
+.top-header .subtitle {
+    color: #5a667a;
+    font-weight: 500;
+}
+
+.top-header #mobile-menu-toggle {
+    color: #182132 !important;
+}
+
+.top-header .status-indicator {
+    background: #ffffff !important;
+    color: #182132;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 6px 14px -8px rgba(24, 33, 50, 0.18),
+        inset 0 3px 6px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(154, 165, 188, 0.2);
+    font-weight: 600;
+}
+
+.top-header .status-indicator.online .label {
+    color: #115e30;
+}
+
+.top-header .date-time {
+    color: #465266;
+    font-weight: 600;
+}
+
+.top-header .notifications-bell {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #182132;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 6px 14px -8px rgba(24, 33, 50, 0.18),
+        inset 0 3px 6px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(154, 165, 188, 0.2);
+    display: inline-grid;
+    place-items: center;
+}
+
+.top-header .notifications-dropdown {
+    background: #faf9f6;
+    color: #182132;
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    box-shadow:
+        0 20px 36px -14px rgba(24, 33, 50, 0.22),
+        inset 0 5px 10px rgba(255, 255, 255, 0.95);
+}
+
+.top-header .notifications-dropdown h3 {
+    color: #182132;
+}
+
+
 

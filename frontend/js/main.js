@@ -3,7 +3,7 @@
  */
 
 
-import { initRouter } from './router.js?v=132';
+import { initRouter } from './router.js?v=133';
 import {
     initFirebase,
     initDatabase,
@@ -13,7 +13,7 @@ import {
     updateSidebarBrand,
     startClock
 } from '../app.js?v=91';
-import { initUserSwitcher } from './views/saas.js?v=109';
+import { initUserSwitcher } from './views/saas.js?v=110';
 
 async function startApp() {
     try {

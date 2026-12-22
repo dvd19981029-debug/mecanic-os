@@ -8,7 +8,7 @@ export {
 
 export {
     renderAdminSolicitudes
-} from './saas/admin_solicitudes.js?v=1';
+} from './saas/admin_solicitudes.js?v=2';
 
 export {
     renderTerminosSaaS,

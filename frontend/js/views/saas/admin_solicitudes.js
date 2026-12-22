@@ -11,7 +11,7 @@ import {
     getBackendUrl,
     saveDteLogToFirestore
 } from '../../utils.js?v=92';
-import { renderSaaSAdminLogin } from '../auth.js?v=85';
+import { renderSaaSAdminLogin } from '../auth.js?v=86';
 import {
     renderRequestsTab,
     renderSubscriptionsTab,
