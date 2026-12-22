@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=97';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=98';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -401,20 +401,62 @@ export function getValidEconomicActivityCode(val) {
 }
 
 // Announcement modal: Portal del Cliente (15-day free trial)
-const FEATURE_ANNOUNCE_KEY = 'mecanic_os_announce_portal_cliente_v1';
+const FEATURE_ANNOUNCE_PREFIX = 'mecanic_os_announce_portal_cliente_v1';
 const FEATURE_ANNOUNCE_END_MS = new Date('2027-01-07T23:59:59-06:00').getTime();
+const FEATURE_ANNOUNCE_HOURS = [9, 13, 15]; // 9:00 AM, 1:00 PM (13:00), 3:00 PM (15:00)
+let _featureAnnounceSchedulerStarted = false;
+
+function _isPublicNonWorkshopHash() {
+    if (typeof window === 'undefined') return false;
+    const raw = (window.location.hash || '').slice(1).split('?')[0];
+    return ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'suspended', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(raw);
+}
+
+function _getCurrentAnnounceSlotKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const h = now.getHours();
+    let slot = 'pre9';
+    for (let i = FEATURE_ANNOUNCE_HOURS.length - 1; i >= 0; i--) {
+        if (h >= FEATURE_ANNOUNCE_HOURS[i]) {
+            slot = `h${FEATURE_ANNOUNCE_HOURS[i]}`;
+            break;
+        }
+    }
+    return `${FEATURE_ANNOUNCE_PREFIX}_${y}-${m}-${d}_${slot}`;
+}
+
+export function startFeatureAnnouncementScheduler() {
+    if (typeof window === 'undefined' || _featureAnnounceSchedulerStarted) return;
+    _featureAnnounceSchedulerStarted = true;
+    setInterval(() => {
+        if (Date.now() > FEATURE_ANNOUNCE_END_MS) return;
+        if (_isPublicNonWorkshopHash()) return;
+        const activeUser = typeof getActiveUser === 'function' ? getActiveUser() : null;
+        maybeShowNewFeatureAnnouncement({ isLoggedIn: !!activeUser });
+    }, 30000);
+}
 
 export function maybeShowNewFeatureAnnouncement(options = {}) {
     if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
     if (Date.now() > FEATURE_ANNOUNCE_END_MS) return;
-    if (localStorage.getItem(FEATURE_ANNOUNCE_KEY) === '1') return;
-    const isLoggedIn = !!options.isLoggedIn;
-    if (!isLoggedIn) {
-        try {
-            if (sessionStorage.getItem(FEATURE_ANNOUNCE_KEY) === '1') return;
-        } catch (_) {}
-    }
+    if (_isPublicNonWorkshopHash()) return;
     if (document.getElementById('feature-announce-portal-modal')) return;
+
+    const isLoggedIn = !!options.isLoggedIn;
+    const force = !!options.force;
+    const slotKey = _getCurrentAnnounceSlotKey();
+
+    if (!force) {
+        if (localStorage.getItem(slotKey) === '1') return;
+        if (!isLoggedIn) {
+            try {
+                if (sessionStorage.getItem(slotKey) === '1') return;
+            } catch (_) {}
+        }
+    }
 
     const modal = document.createElement('div');
     modal.id = 'feature-announce-portal-modal';
@@ -483,9 +525,9 @@ export function maybeShowNewFeatureAnnouncement(options = {}) {
     const dismiss = (goToBudgets) => {
         try {
             if (isLoggedIn) {
-                localStorage.setItem(FEATURE_ANNOUNCE_KEY, '1');
+                localStorage.setItem(slotKey, '1');
             } else {
-                sessionStorage.setItem(FEATURE_ANNOUNCE_KEY, '1');
+                sessionStorage.setItem(slotKey, '1');
             }
         } catch (_) {}
         modal.remove();

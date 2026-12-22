@@ -12,7 +12,7 @@ import {
     getSecureDteConfig,
     DEPARTAMENTOS_CODES,
     MUNICIPIOS_CODES
-} from '../../../app.js?v=97';
+} from '../../../app.js?v=98';
 import {
     showToast,
     escapeHtml,
@@ -22,8 +22,8 @@ import {
     saveDteLogToFirestore,
     showDteErrorModal
 } from '../../utils.js?v=71';
-import { calculateBudgetTotals } from '../presupuestos.js?v=173';
-import { missingContributorFields } from './dte_documents.js?v=14';
+import { calculateBudgetTotals } from '../presupuestos.js?v=174';
+import { missingContributorFields } from './dte_documents.js?v=15';
 
 export function renderInvoicingWorkspace(container, presId) {
     const db = getDatabase();

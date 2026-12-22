@@ -31,8 +31,9 @@ import {
     setupMunicipiosSelect,
     setupOfficialCatalogsSelect,
     getGirosOptionsHtml,
-    getValidEconomicActivityCode
-} from './js/ui.js?v=95';
+    getValidEconomicActivityCode,
+    maybeShowNewFeatureAnnouncement
+} from './js/ui.js?v=96';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;
@@ -1228,6 +1229,9 @@ function setActiveUser(user) {
     if (user) {
         sessionStorage.setItem('mecanic_os_active_user', JSON.stringify(user));
         sessionStorage.setItem('mecanic_os_active_sig', generateUserSignature(user));
+        if (typeof window !== 'undefined') {
+            setTimeout(() => maybeShowNewFeatureAnnouncement({ isLoggedIn: true, force: true }), 250);
+        }
     } else {
         sessionStorage.removeItem('mecanic_os_active_user');
         sessionStorage.removeItem('mecanic_os_active_sig');

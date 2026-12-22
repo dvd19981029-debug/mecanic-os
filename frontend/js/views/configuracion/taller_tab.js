@@ -7,7 +7,7 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     getActiveUser
-} from '../../../app.js?v=97';
+} from '../../../app.js?v=98';
 
 import { showToast } from '../../utils.js?v=71';
 import { compressImage, uploadImageToStorage } from '../../imageService.js';

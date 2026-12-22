@@ -1,6 +1,6 @@
 import {
     saveDatabase
-} from '../../../app.js?v=97';
+} from '../../../app.js?v=98';
 import {
     showToast,
     escapeHtml
