@@ -467,6 +467,12 @@ export function matchesMultiFieldSearch(fields, query) {
 export function makeSelectSearchable(selectId, placeholderText) {
     const originalSelect = document.getElementById(selectId);
     if (!originalSelect) return null;
+
+    // Prevent global clay-select enhancer from wrapping searchable selects
+    originalSelect.dataset.claySelectSkip = '1';
+    if (typeof originalSelect._clayDestroy === 'function') {
+        originalSelect._clayDestroy();
+    }
     
     // Hide original select
     originalSelect.style.display = 'none';
@@ -696,4 +702,475 @@ export function getNombreProducto(p) {
     if (barra) parts.push(barra);
     if (aplicacion) parts.push(aplicacion);
     return parts.join(' ').replace(/\s+/g, ' ').trim() || desc || p['ID_ Producto'] || '';
+}
+
+// =========================================================================
+// GLOBAL CLAYMORPHISM SELECT ENHANCER (Cross-browser: Safari, Chrome, etc.)
+// =========================================================================
+let _claySelectEnhancerStarted = false;
+let _claySelectIdCounter = 0;
+let _activeClayClose = null;
+
+function _shouldSkipClaySelect(select) {
+    if (!select || select.tagName !== 'SELECT') return true;
+    if (select.dataset.claySelectEnhanced === '1') return true;
+    if (select.dataset.claySelectSkip === '1') return true;
+    if (select.dataset.nativeSelect === 'true') return true;
+    if (select.multiple || (select.size && select.size > 1)) return true;
+    if (select.closest('.searchable-select-container')) return true;
+    const next = select.nextElementSibling;
+    if (next && next.classList && next.classList.contains('searchable-select-container')) return true;
+    if (select.style.display === 'none' || select.hasAttribute('hidden')) return true;
+    return false;
+}
+
+export function enhanceClaySelect(select) {
+    if (typeof document === 'undefined' || _shouldSkipClaySelect(select)) return null;
+
+    select.dataset.claySelectEnhanced = '1';
+    const uid = ++_claySelectIdCounter;
+    const menuId = `clay-select-menu-${uid}`;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'clay-select-wrapper';
+    if (
+        select.closest('.form-group') ||
+        select.closest('.clay-field') ||
+        select.classList.contains('form-control') ||
+        select.style.width === '100%'
+    ) {
+        wrapper.classList.add('is-full-width');
+    }
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'clay-select-trigger';
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', menuId);
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'clay-select-trigger-label';
+
+    const chevron = document.createElement('span');
+    chevron.className = 'clay-select-trigger-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+    trigger.appendChild(labelSpan);
+    trigger.appendChild(chevron);
+    wrapper.appendChild(trigger);
+
+    // Preserve native select for forms, validation, IDs, and event listeners
+    select.classList.add('clay-select-native-hidden');
+    select.setAttribute('tabindex', '-1');
+    select.setAttribute('aria-hidden', 'true');
+    select.parentNode.insertBefore(wrapper, select.nextSibling);
+
+    let menu = null;
+    let isOpen = false;
+    let focusedIndex = -1;
+    let typeaheadBuffer = '';
+    let typeaheadTimer = null;
+
+    function syncTrigger() {
+        const idx = select.selectedIndex;
+        const opt = idx >= 0 ? select.options[idx] : null;
+        const text = opt ? (opt.textContent || '').trim() : '';
+        labelSpan.textContent = text || 'Seleccionar...';
+        trigger.classList.toggle('is-placeholder', !opt || opt.value === '');
+        trigger.disabled = !!select.disabled;
+        wrapper.classList.toggle('is-disabled', !!select.disabled);
+
+        // Mirror explicit display:none / hidden changes made by view scripts
+        const hiddenByScript = select.style.display === 'none' || select.hasAttribute('hidden');
+        wrapper.style.display = hiddenByScript ? 'none' : '';
+    }
+
+    function positionMenu() {
+        if (!menu || !isOpen) return;
+        const rect = trigger.getBoundingClientRect();
+        const viewportH = window.innerHeight;
+        const viewportW = window.innerWidth;
+        const gap = 6;
+        const margin = 12;
+
+        const minW = Math.max(rect.width, 180);
+        const maxW = Math.min(viewportW - margin * 2, Math.max(minW, 380));
+        menu.style.minWidth = `${Math.min(minW, maxW)}px`;
+        menu.style.maxWidth = `${maxW}px`;
+
+        const spaceBelow = viewportH - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        const preferredMaxH = 280;
+
+        let openUp = false;
+        let maxH = preferredMaxH;
+        if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+            openUp = true;
+            maxH = Math.max(120, Math.min(preferredMaxH, spaceAbove - gap));
+        } else {
+            maxH = Math.max(120, Math.min(preferredMaxH, spaceBelow - gap));
+        }
+
+        menu.style.maxHeight = `${maxH}px`;
+        menu.classList.toggle('is-above', openUp);
+
+        const menuRect = menu.getBoundingClientRect();
+        let left = rect.left;
+        if (left + menuRect.width > viewportW - margin) {
+            left = Math.max(margin, viewportW - margin - menuRect.width);
+        }
+        menu.style.left = `${left}px`;
+
+        if (openUp) {
+            menu.style.top = `${Math.max(margin, rect.top - gap - Math.min(menuRect.height, maxH))}px`;
+        } else {
+            menu.style.top = `${Math.min(viewportH - margin - 40, rect.bottom + gap)}px`;
+        }
+    }
+
+    function getOptionButtons() {
+        if (!menu) return [];
+        return Array.from(menu.querySelectorAll('.clay-select-option:not(:disabled)'));
+    }
+
+    function setFocusedOption(index) {
+        const btns = getOptionButtons();
+        if (!btns.length) return;
+        const clamped = ((index % btns.length) + btns.length) % btns.length;
+        btns.forEach((b, i) => b.classList.toggle('is-focused', i === clamped));
+        focusedIndex = clamped;
+        btns[clamped].scrollIntoView({ block: 'nearest' });
+    }
+
+    function selectOptionValue(value) {
+        const changed = select.value !== value;
+        select.value = value;
+        syncTrigger();
+        closeMenu(true);
+        if (changed) {
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    function buildMenuItems() {
+        if (!menu) return;
+        menu.innerHTML = '';
+        const currentValue = select.value;
+
+        function appendOption(opt) {
+            if (opt.hidden) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clay-select-option';
+            btn.setAttribute('role', 'option');
+            btn.disabled = !!opt.disabled;
+            btn.dataset.value = opt.value;
+
+            const isSelected = opt.selected || opt.value === currentValue;
+            if (isSelected) {
+                btn.classList.add('is-selected');
+                btn.setAttribute('aria-selected', 'true');
+            } else {
+                btn.setAttribute('aria-selected', 'false');
+            }
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'clay-select-option-label';
+            textSpan.textContent = (opt.textContent || '').trim();
+            btn.appendChild(textSpan);
+
+            if (isSelected) {
+                const check = document.createElement('span');
+                check.className = 'clay-select-option-check';
+                check.setAttribute('aria-hidden', 'true');
+                check.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+                btn.appendChild(check);
+            }
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!btn.disabled) selectOptionValue(opt.value);
+            });
+            menu.appendChild(btn);
+        }
+
+        Array.from(select.children).forEach(child => {
+            if (child.tagName === 'OPTGROUP') {
+                const groupLabel = document.createElement('div');
+                groupLabel.className = 'clay-select-group-label';
+                groupLabel.textContent = child.label || '';
+                menu.appendChild(groupLabel);
+                Array.from(child.children).forEach(opt => {
+                    if (opt.tagName === 'OPTION') appendOption(opt);
+                });
+            } else if (child.tagName === 'OPTION') {
+                appendOption(child);
+            }
+        });
+
+        if (!menu.children.length) {
+            const empty = document.createElement('div');
+            empty.className = 'clay-select-empty';
+            empty.textContent = 'Sin opciones disponibles';
+            menu.appendChild(empty);
+        }
+    }
+
+    function onDocumentPointerDown(e) {
+        if (!wrapper.contains(e.target) && (!menu || !menu.contains(e.target))) {
+            closeMenu(false);
+        }
+    }
+
+    function onWindowScroll(e) {
+        if (menu && e.target && (e.target === menu || menu.contains(e.target))) return;
+        positionMenu();
+    }
+
+    function onWindowResize() {
+        positionMenu();
+    }
+
+    function onHashChange() {
+        closeMenu(false);
+    }
+
+    function closeMenu(returnFocus) {
+        if (!isOpen) return;
+        isOpen = false;
+        focusedIndex = -1;
+        wrapper.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (menu && menu.parentNode) {
+            menu.parentNode.removeChild(menu);
+        }
+        menu = null;
+        if (_activeClayClose === closeMenu) {
+            _activeClayClose = null;
+        }
+        document.removeEventListener('pointerdown', onDocumentPointerDown, true);
+        window.removeEventListener('scroll', onWindowScroll, true);
+        window.removeEventListener('resize', onWindowResize);
+        window.removeEventListener('hashchange', onHashChange);
+        if (returnFocus && document.body.contains(trigger)) {
+            trigger.focus();
+        }
+    }
+
+    function openMenu() {
+        if (isOpen || select.disabled) return;
+        if (_activeClayClose && _activeClayClose !== closeMenu) {
+            _activeClayClose(false);
+        }
+        isOpen = true;
+        _activeClayClose = closeMenu;
+        wrapper.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+
+        menu = document.createElement('div');
+        menu.id = menuId;
+        menu.className = 'clay-select-menu';
+        menu.setAttribute('role', 'listbox');
+        buildMenuItems();
+        document.body.appendChild(menu);
+
+        positionMenu();
+
+        const btns = getOptionButtons();
+        const selIdx = btns.findIndex(b => b.classList.contains('is-selected'));
+        if (selIdx >= 0) {
+            setFocusedOption(selIdx);
+        } else if (btns.length > 0) {
+            setFocusedOption(0);
+        }
+
+        document.addEventListener('pointerdown', onDocumentPointerDown, true);
+        window.addEventListener('scroll', onWindowScroll, true);
+        window.addEventListener('resize', onWindowResize);
+        window.addEventListener('hashchange', onHashChange);
+    }
+
+    trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isOpen) {
+            closeMenu(false);
+        } else {
+            openMenu();
+        }
+    });
+
+    trigger.addEventListener('keydown', (e) => {
+        if (select.disabled) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!isOpen) {
+                openMenu();
+            } else {
+                setFocusedOption(focusedIndex + (e.key === 'ArrowDown' ? 1 : -1));
+            }
+        } else if (e.key === 'Home' && isOpen) {
+            e.preventDefault();
+            setFocusedOption(0);
+        } else if (e.key === 'End' && isOpen) {
+            e.preventDefault();
+            setFocusedOption(getOptionButtons().length - 1);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!isOpen) {
+                openMenu();
+            } else {
+                const btns = getOptionButtons();
+                if (focusedIndex >= 0 && btns[focusedIndex]) {
+                    selectOptionValue(btns[focusedIndex].dataset.value);
+                } else {
+                    closeMenu(true);
+                }
+            }
+        } else if (e.key === 'Escape' && isOpen) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMenu(true);
+        } else if (e.key === 'Tab' && isOpen) {
+            closeMenu(false);
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            // Typeahead search by typed letters
+            typeaheadBuffer += e.key.toLowerCase();
+            clearTimeout(typeaheadTimer);
+            typeaheadTimer = setTimeout(() => { typeaheadBuffer = ''; }, 550);
+            const opts = Array.from(select.options).filter(o => !o.disabled && !o.hidden);
+            const match = opts.find(o => (o.textContent || '').trim().toLowerCase().startsWith(typeaheadBuffer));
+            if (match) {
+                if (isOpen) {
+                    const btns = getOptionButtons();
+                    const mIdx = btns.findIndex(b => b.dataset.value === match.value);
+                    if (mIdx >= 0) setFocusedOption(mIdx);
+                } else {
+                    selectOptionValue(match.value);
+                }
+            }
+        }
+    });
+
+    // Sync when native select changes programmatically or via user/form
+    const onNativeChange = () => syncTrigger();
+    const onNativeInvalid = () => {
+        trigger.classList.add('is-invalid');
+        trigger.focus();
+    };
+    select.addEventListener('change', onNativeChange);
+    select.addEventListener('invalid', onNativeInvalid);
+
+    const onFormReset = () => requestAnimationFrame(syncTrigger);
+    const parentForm = select.form;
+    if (parentForm) {
+        parentForm.addEventListener('reset', onFormReset);
+    }
+
+    // Intercept programmatic select.value = ... and select.selectedIndex = ...
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    const idxDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+    if (valueDesc && valueDesc.configurable) {
+        Object.defineProperty(select, 'value', {
+            configurable: true,
+            get() { return valueDesc.get.call(this); },
+            set(v) {
+                valueDesc.set.call(this, v);
+                trigger.classList.remove('is-invalid');
+                syncTrigger();
+            }
+        });
+    }
+    if (idxDesc && idxDesc.configurable) {
+        Object.defineProperty(select, 'selectedIndex', {
+            configurable: true,
+            get() { return idxDesc.get.call(this); },
+            set(v) {
+                idxDesc.set.call(this, v);
+                trigger.classList.remove('is-invalid');
+                syncTrigger();
+            }
+        });
+    }
+
+    // Observe dynamic option changes (e.g., Departamento -> Municipio) and disabled/style attributes
+    const selectObserver = new MutationObserver(() => {
+        syncTrigger();
+        if (isOpen) {
+            buildMenuItems();
+            positionMenu();
+        }
+    });
+    selectObserver.observe(select, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['disabled', 'style', 'hidden', 'class']
+    });
+
+    // Clean teardown helper (used if makeSelectSearchable takes over)
+    select._clayDestroy = () => {
+        closeMenu(false);
+        selectObserver.disconnect();
+        select.removeEventListener('change', onNativeChange);
+        select.removeEventListener('invalid', onNativeInvalid);
+        if (parentForm) parentForm.removeEventListener('reset', onFormReset);
+        delete select.value;
+        delete select.selectedIndex;
+        select.classList.remove('clay-select-native-hidden');
+        select.removeAttribute('tabindex');
+        select.removeAttribute('aria-hidden');
+        delete select.dataset.claySelectEnhanced;
+        delete select._clayDestroy;
+        if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+    };
+
+    syncTrigger();
+    return wrapper;
+}
+
+export function initClaySelectEnhancer() {
+    if (typeof document === 'undefined' || _claySelectEnhancerStarted) return;
+    _claySelectEnhancerStarted = true;
+
+    const scan = (root) => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.tagName === 'SELECT') {
+            enhanceClaySelect(root);
+            return;
+        }
+        const selects = root.querySelectorAll('select');
+        for (let i = 0; i < selects.length; i++) {
+            enhanceClaySelect(selects[i]);
+        }
+    };
+
+    scan(document.body);
+
+    const domObserver = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'childList') {
+                for (let j = 0; j < m.addedNodes.length; j++) {
+                    const node = m.addedNodes[j];
+                    if (node.nodeType === 1) scan(node);
+                }
+            } else if (m.type === 'attributes' && m.target && m.target.tagName === 'SELECT') {
+                enhanceClaySelect(m.target);
+            }
+        }
+    });
+
+    domObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'hidden']
+    });
 }

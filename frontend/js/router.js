@@ -2,27 +2,27 @@
  * Mecanic OS - Routing & Navigation Module
  */
 
-import { renderTallerDashboard } from './views/dashboard.js?v=74';
-import { renderConfiguracion } from './views/configuracion.js?v=95';
-import { renderLanding } from './views/landing.js?v=82';
-import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=101';
-import { renderVehiculos } from './views/vehiculos.js?v=104';
-import { renderRevision21 } from './views/revision21.js?v=86';
-import { renderPresupuestos } from './views/presupuestos.js?v=162';
-import { renderKanban } from './views/kanban.js?v=73';
+import { renderTallerDashboard } from './views/dashboard.js?v=75';
+import { renderConfiguracion } from './views/configuracion.js?v=96';
+import { renderLanding } from './views/landing.js?v=83';
+import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=102';
+import { renderVehiculos } from './views/vehiculos.js?v=105';
+import { renderRevision21 } from './views/revision21.js?v=87';
+import { renderPresupuestos } from './views/presupuestos.js?v=163';
+import { renderKanban } from './views/kanban.js?v=74';
 
-import { renderFacturador } from './views/facturador.js?v=164';
-import { renderVentaRapida } from './views/venta_rapida.js?v=114';
-import { renderCaja } from './views/caja.js?v=99';
-import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=73';
-import { renderInventario } from './views/inventario.js?v=91';
-import { renderGastos } from './views/gastos.js?v=97';
-import { renderDashboardBI } from './views/dashboard_bi.js?v=73';
-import { renderPlanilla } from './views/planilla.js?v=73';
-import { renderComisiones } from './views/comisiones.js?v=73';
-import { renderTrabajosTaller } from './views/trabajos.js?v=83';
-import { renderIngresos } from './views/ingresos.js?v=94';
-import { renderLibrosIVA } from './views/libros_iva.js?v=15';
+import { renderFacturador } from './views/facturador.js?v=165';
+import { renderVentaRapida } from './views/venta_rapida.js?v=115';
+import { renderCaja } from './views/caja.js?v=100';
+import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=74';
+import { renderInventario } from './views/inventario.js?v=92';
+import { renderGastos } from './views/gastos.js?v=98';
+import { renderDashboardBI } from './views/dashboard_bi.js?v=74';
+import { renderPlanilla } from './views/planilla.js?v=74';
+import { renderComisiones } from './views/comisiones.js?v=74';
+import { renderTrabajosTaller } from './views/trabajos.js?v=84';
+import { renderIngresos } from './views/ingresos.js?v=95';
+import { renderLibrosIVA } from './views/libros_iva.js?v=16';
 import {
     renderRegistroSaaS,
     renderTerminosSaaS,
@@ -30,20 +30,20 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=112';
-import { renderTerminosPublicos } from './views/terminos_publicos.js?v=6';
+} from './views/saas.js?v=113';
+import { renderTerminosPublicos } from './views/terminos_publicos.js?v=7';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
-} from './views/auth.js?v=87';
+} from './views/auth.js?v=88';
 
 import {
     getActiveUser,
     saveDatabase,
     setSecureDteConfig
-} from '../app.js?v=92';
+} from '../app.js?v=93';
 
-import { showToast } from './utils.js?v=93';
+import { showToast } from './utils.js?v=94';
 
 const routes = {
     'taller-dashboard': renderTallerDashboard,

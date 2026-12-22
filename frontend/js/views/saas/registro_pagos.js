@@ -4,11 +4,11 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     safe
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 import {
     showToast,
     getBackendUrl
-} from '../../utils.js?v=93';
+} from '../../utils.js?v=94';
 
 const REGISTRO_CLAY_STYLES = `
     :where(html, body, #app, .app-container, .main-content, #view-container, main):has(.registro-clay) {

@@ -7,9 +7,9 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     getActiveUser
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 
-import { showToast } from '../../utils.js?v=70';
+import { showToast } from '../../utils.js?v=71';
 import { compressImage, uploadImageToStorage } from '../../imageService.js';
 
 export function getTallerHtml(ctx) {

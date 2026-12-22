@@ -6,9 +6,9 @@ import {
     saveDatabase,
     calculateElSalvadorPeriodPayroll,
     getActiveUser
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 
-import { showToast, html, safe, hashPassword } from '../../utils.js?v=70';
+import { showToast, html, safe, hashPassword } from '../../utils.js?v=71';
 
 export function getEmpleadosHtml(ctx) {
     const { db } = ctx;

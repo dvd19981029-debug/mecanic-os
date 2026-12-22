@@ -5,12 +5,12 @@ import {
     updateUserUI,
     updateSidebarBrand,
     updateNotifications
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 import {
     showToast,
     escapeHtml,
     hashPassword
-} from '../../utils.js?v=93';
+} from '../../utils.js?v=94';
 
 export function renderTerminosSaaS(container) {
     const db = getDatabase();

@@ -7,18 +7,18 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 import {
     showToast,
     escapeHtml,
     makeSelectSearchable,
     matchesMultiFieldSearch,
     getNombreProducto
-} from '../../utils.js?v=93';
+} from '../../utils.js?v=94';
 import { peekNextBudgetCorrelativo, assignBudgetCorrelativo } from '../../correlativo.js?v=2';
 import { stripProductApplication, calculateBudgetTotals } from './totals.js?v=1';
-import { exportBudgetPDF, downloadBudgetPdf } from './pdf_export.js?v=2';
-import { openSendBudgetEmailModal } from './email_modals.js?v=2';
+import { exportBudgetPDF, downloadBudgetPdf } from './pdf_export.js?v=3';
+import { openSendBudgetEmailModal } from './email_modals.js?v=3';
 
 export function renderBudgetEditor(container, budget) {
     const db = getDatabase();

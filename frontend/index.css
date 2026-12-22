@@ -2900,6 +2900,229 @@ input[type="file"]::file-selector-button {
     }
 }
 
+/* =========================================================================
+   GLOBAL CLAYMORPHISM CUSTOM SELECT (Cross-Browser: Safari, Chrome, Edge)
+   ========================================================================= */
+.clay-select-native-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.clay-select-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.clay-select-wrapper.is-full-width {
+    display: flex;
+    width: 100%;
+}
+
+.clay-select-trigger {
+    width: 100%;
+    min-block-size: 42px;
+    padding: 0.62rem 0.9rem 0.62rem 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #182132;
+    background: #eef1f7;
+    border: 1.5px solid rgba(154, 165, 188, 0.28);
+    border-radius: 15px;
+    box-shadow:
+        inset 0 2px 5px rgba(154, 165, 188, 0.26),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.clay-select-trigger:hover:not(:disabled) {
+    background: #f4f6fb;
+    border-color: rgba(40, 85, 214, 0.35);
+}
+
+.clay-select-wrapper.is-open .clay-select-trigger,
+.clay-select-trigger:focus-visible {
+    outline: none;
+    background: #fafbfe;
+    border-color: #2855d6;
+    box-shadow:
+        0 0 0 3px rgba(40, 85, 214, 0.16),
+        inset 0 2px 4px rgba(154, 165, 188, 0.16);
+}
+
+.clay-select-trigger.is-placeholder {
+    color: #7c889d;
+}
+
+.clay-select-trigger.is-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.clay-select-trigger:disabled {
+    opacity: 0.56;
+    cursor: not-allowed;
+}
+
+.clay-select-trigger-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.clay-select-trigger-chevron {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 9px;
+    background: rgba(40, 85, 214, 0.08);
+    color: #2855d6;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+}
+
+.clay-select-wrapper.is-open .clay-select-trigger-chevron {
+    transform: rotate(180deg);
+    background: rgba(40, 85, 214, 0.16);
+}
+
+.clay-select-menu {
+    position: fixed;
+    z-index: 200000;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0.45rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #faf9f6;
+    border: 1.5px solid rgba(255, 255, 255, 0.96);
+    border-radius: 20px;
+    box-shadow:
+        0 20px 44px -10px rgba(24, 33, 50, 0.24),
+        0 6px 16px -4px rgba(40, 85, 214, 0.1),
+        inset 0 4px 8px rgba(255, 255, 255, 0.96),
+        inset 0 -4px 10px rgba(154, 165, 188, 0.22);
+    animation: claySelectPopIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-select-menu.is-above {
+    animation-name: claySelectPopUp;
+}
+
+@keyframes claySelectPopIn {
+    from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes claySelectPopUp {
+    from { opacity: 0; transform: translateY(4px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.clay-select-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.58rem 0.85rem;
+    border: none;
+    border-radius: 13px;
+    background: transparent;
+    color: #1f2a3d;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.clay-select-option:hover:not(:disabled),
+.clay-select-option.is-focused:not(:disabled) {
+    background: #edf2ff;
+    color: #1e40af;
+}
+
+.clay-select-option.is-selected {
+    background: #e3ebff;
+    color: #2855d6;
+    font-weight: 700;
+    box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.85),
+        inset 0 -2px 5px rgba(40, 85, 214, 0.12);
+}
+
+.clay-select-option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.clay-select-option-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.clay-select-option-check {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2855d6;
+}
+
+.clay-select-group-label {
+    padding: 0.5rem 0.8rem 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #7c889d;
+}
+
+.clay-select-empty {
+    padding: 0.75rem 0.85rem;
+    font-size: 0.86rem;
+    color: #7c889d;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clay-select-menu,
+    .clay-select-menu.is-above {
+        animation: none;
+    }
+    .clay-select-trigger-chevron {
+        transition: none;
+    }
+}
+
 /* Mobile Floating Bottom Dock (hidden on desktop) */
 .mobile-bottom-dock {
     display: none;

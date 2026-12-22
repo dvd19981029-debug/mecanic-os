@@ -2,12 +2,12 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 import {
     showToast,
     escapeHtml,
     makeSelectSearchable
-} from '../../utils.js?v=70';
+} from '../../utils.js?v=71';
 
 export function renderComprasTab(parent, ctx) {
     const { db, switchTab } = ctx;

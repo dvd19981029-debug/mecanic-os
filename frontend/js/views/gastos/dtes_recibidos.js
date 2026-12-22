@@ -2,11 +2,11 @@ import {
     getDatabase,
     saveDatabase,
     getActiveUser
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 import {
     showToast,
     escapeHtml
-} from '../../utils.js?v=70';
+} from '../../utils.js?v=71';
 
 export function renderDtesRecibidosTab(parent, ctx = {}) {
     const workshopUid = localStorage.getItem('mecanic_os_workshop_uid');

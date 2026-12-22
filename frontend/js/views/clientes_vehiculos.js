@@ -18,7 +18,7 @@ import {
     getGirosOptionsHtml,
     getValidEconomicActivityCode,
     calculateElSalvadorPeriodPayroll
-} from '../../app.js?v=92';
+} from '../../app.js?v=93';
 import {
     showToast,
     escapeHtml,
@@ -29,7 +29,7 @@ import {
     getBackendUrl,
     downloadExcelReport,
     matchesMultiFieldSearch
-} from '../utils.js?v=70';
+} from '../utils.js?v=71';
 import { scanCirculationCards } from '../ocr_tarjeta.js?v=2';
 
 export function renderClientesVehiculos(container, queryParams) {

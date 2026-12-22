@@ -6,9 +6,9 @@ import {
     saveDatabase,
     getWorkshopConfig,
     getActiveUser
-} from '../../../app.js?v=92';
+} from '../../../app.js?v=93';
 
-import { showToast, html, safe, escapeHtml, getNombreProducto } from '../../utils.js?v=70';
+import { showToast, html, safe, escapeHtml, getNombreProducto } from '../../utils.js?v=71';
 
 let productSortColumn = 'descripcion';
 let productSortDirection = 'asc';

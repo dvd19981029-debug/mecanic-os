@@ -2,7 +2,7 @@
  * Mecanic OS - Presupuestos: Plantillas HTML de Impresión / PDF
  */
 
-import { escapeHtml, safe } from '../../utils.js?v=93';
+import { escapeHtml, safe } from '../../utils.js?v=94';
 import { numeroALetras } from './totals.js?v=1';
 
 // Format 1: Clásico Mecanic OS

@@ -2,15 +2,15 @@
  * Mecanic OS - Presupuestos: Generación de HTML, Visor y Descarga de PDF
  */
 
-import { getDatabase, getWorkshopConfig } from '../../../app.js?v=92';
-import { showToast, escapeHtml } from '../../utils.js?v=93';
+import { getDatabase, getWorkshopConfig } from '../../../app.js?v=93';
+import { showToast, escapeHtml } from '../../utils.js?v=94';
 import { stripProductApplication, numeroALetras, calculateBudgetTotals } from './totals.js?v=1';
 import {
     getClasicoMecanicOSHTML,
     getModernoFacturaLlamaHTML,
     getEleganteEjecutivoHTML,
     getCompactoOrdenHTML
-} from './print_templates.js?v=2';
+} from './print_templates.js?v=3';
 
 export function getBudgetFullHtml(budgetId) {
     const db = getDatabase();
