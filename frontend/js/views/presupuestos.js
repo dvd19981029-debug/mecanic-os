@@ -245,10 +245,6 @@ export function renderPresupuestos(container, queryParams) {
             const isReadonly = isFacturado || isAnulado;
             const actionText = isReadonly ? '<i class="fa-regular fa-eye"></i> Ver' : '<i class="fa-regular fa-pen-to-square"></i> Editar';
             
-            const deleteBtnHtml = isReadonly 
-                ? `<button class="btn" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; background: rgba(255,255,255,0.05); color: var(--text-muted); border: none; cursor: not-allowed;" disabled title="No se puede eliminar un presupuesto facturado o anulado"><i class="fa-regular fa-trash-can"></i> Eliminar</button>`
-                : `<button class="btn btn-delete-budget" data-id="${p['ID Presupuesto']}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; background: #e74c3c; color: white; border: none; cursor: pointer;" title="Eliminar presupuesto"><i class="fa-regular fa-trash-can"></i> Eliminar</button>`;
-            
             const vehicle = db.vehiculos.find(v => v.Placas === p.Placas || v.ID_Vehiculo === p.ID_Vehiculo) || {};
             const numEquipo = vehicle.N_Equipo || 'N/A';
             const grandTotal = getBudgetGrandTotal(p, db);
@@ -272,43 +268,16 @@ export function renderPresupuestos(container, queryParams) {
                 <td>${safe(statusBadge)}</td>
                 <td class="client-approval-cell" data-token="${escapeHtml(p.PublicToken || '')}" data-id="${escapeHtml(p['ID Presupuesto'])}">${safe(initialClientApprovalHtml)}</td>
                 <td>
-                    <div style="display: flex; gap: 0.3rem;">
-                        <a href="#presupuestos?id=${escapeHtml(p['ID Presupuesto'])}" class="btn btn-secondary" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;">${safe(actionText)}</a>
-                        <button class="btn btn-secondary btn-view-budget-pdf" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;" title="Ver el presupuesto"><i class="fa-regular fa-eye"></i> Ver</button>
-                        <button class="btn btn-secondary btn-download-budget-pdf" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;" title="Descargar el PDF"><i class="fa-solid fa-download"></i> Descargar</button>
-                        <button class="btn btn-secondary btn-send-budget-email-row" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; color:#60a5fa;" title="Enviar presupuesto por correo electrónico al cliente"><i class="fa-regular fa-paper-plane"></i> Enviar por correo</button>
-                        <button class="btn btn-secondary btn-share-client-link" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; color:#0f7a53;" title="Generar enlace de aprobación digital y rastreo en vivo para el cliente"><i class="fa-brands fa-whatsapp"></i> Link Cliente</button>
-                        <button class="btn btn-approve-budget-shortcut" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; background: #2ecc71; color: white; border: none; cursor: pointer;" title="Aprobar presupuesto"><i class="fa-regular fa-circle-check"></i> Aprobar</button>
-                        ${safe(deleteBtnHtml)}
+                    <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;">
+                        <a href="#presupuestos?id=${escapeHtml(p['ID Presupuesto'])}" class="btn btn-secondary" style="padding: 0.26rem 0.6rem; font-size: 0.74rem; display: inline-flex; align-items: center; gap: 0.28rem; white-space: nowrap; text-decoration: none;">${safe(actionText)}</a>
+                        <button type="button" class="btn btn-approve-budget-shortcut" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.26rem 0.6rem; font-size: 0.74rem; display: inline-flex; align-items: center; gap: 0.28rem; white-space: nowrap; background: #10b981; color: white; border: none; cursor: pointer;" title="Aprobar presupuesto"><i class="fa-regular fa-circle-check"></i> Aprobar</button>
+                        <button type="button" class="btn btn-secondary btn-budget-more-actions" data-id="${escapeHtml(p['ID Presupuesto'])}" data-readonly="${isReadonly ? '1' : '0'}" aria-haspopup="menu" aria-expanded="false" style="padding: 0.26rem 0.55rem; font-size: 0.85rem; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" title="Más acciones (PDF, Correo, Link Cliente, Eliminar)"><i class="fa-solid fa-ellipsis"></i></button>
                     </div>
                 </td>
             `;
             rowsContainer.appendChild(tr);
         });
         refreshSelectionUI();
-
-        // Bind ver / descargar PDF buttons
-        rowsContainer.querySelectorAll('.btn-view-budget-pdf').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                exportBudgetPDF(btn.getAttribute('data-id'));
-            });
-        });
-        rowsContainer.querySelectorAll('.btn-download-budget-pdf').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                downloadBudgetPdf(btn.getAttribute('data-id'));
-            });
-        });
-
-        // Bind send budget email buttons
-        rowsContainer.querySelectorAll('.btn-send-budget-email-row').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const id = btn.getAttribute('data-id');
-                openSendBudgetEmailModal(id);
-            });
-        });
 
         // Bind public client link & digital approval modal
         async function triggerClientLinkModal(id, triggerBtn) {
@@ -339,10 +308,129 @@ export function renderPresupuestos(container, queryParams) {
             }
         }
 
-        rowsContainer.querySelectorAll('.btn-share-client-link').forEach(btn => {
+        // Floating claymorphism actions menu ("⋯") for each budget row
+        let activeRowMenuClose = null;
+        function openBudgetActionsMenu(triggerBtn, id, isReadonly) {
+            if (activeRowMenuClose) {
+                const prevClose = activeRowMenuClose;
+                activeRowMenuClose = null;
+                prevClose();
+            }
+
+            const menu = document.createElement('div');
+            menu.className = 'clay-select-menu';
+            menu.setAttribute('role', 'menu');
+            menu.style.minWidth = '210px';
+
+            const actions = [
+                { icon: 'fa-brands fa-whatsapp', color: '#0f7a53', label: 'Link Cliente (WhatsApp)', onClick: () => triggerClientLinkModal(id, triggerBtn) },
+                { icon: 'fa-regular fa-eye', color: '#1f2a3d', label: 'Ver PDF', onClick: () => exportBudgetPDF(id) },
+                { icon: 'fa-solid fa-download', color: '#1f2a3d', label: 'Descargar PDF', onClick: () => downloadBudgetPdf(id) },
+                { icon: 'fa-regular fa-paper-plane', color: '#2855d6', label: 'Enviar por correo', onClick: () => openSendBudgetEmailModal(id) },
+                { divider: true },
+                {
+                    icon: 'fa-regular fa-trash-can',
+                    color: '#dc2626',
+                    label: 'Eliminar',
+                    disabled: isReadonly,
+                    title: isReadonly ? 'No se puede eliminar un presupuesto facturado o anulado' : 'Eliminar presupuesto',
+                    onClick: () => {
+                        if (confirm(`¿Estás seguro de que deseas eliminar permanentemente el presupuesto ${id}? Esta acción no se puede deshacer.`)) {
+                            db.presupuestos = db.presupuestos.filter(b => b['ID Presupuesto'] !== id);
+                            saveDatabase(db);
+                            showToast('Presupuesto eliminado correctamente', 'success');
+                            populateBudgetsList(searchInput.value || '');
+                        }
+                    }
+                }
+            ];
+
+            const closeMenu = () => {
+                if (menu.parentNode) menu.parentNode.removeChild(menu);
+                triggerBtn.setAttribute('aria-expanded', 'false');
+                document.removeEventListener('pointerdown', onOutside, true);
+                document.removeEventListener('keydown', onEsc, true);
+                window.removeEventListener('scroll', closeMenu, true);
+                window.removeEventListener('resize', closeMenu);
+                if (activeRowMenuClose === closeMenu) activeRowMenuClose = null;
+            };
+
+            const onOutside = (ev) => {
+                if (!menu.contains(ev.target) && !triggerBtn.contains(ev.target)) closeMenu();
+            };
+            const onEsc = (ev) => {
+                if (ev.key === 'Escape') {
+                    closeMenu();
+                    triggerBtn.focus();
+                }
+            };
+
+            actions.forEach(act => {
+                if (act.divider) {
+                    const hr = document.createElement('div');
+                    hr.style.cssText = 'height:1px; margin:3px 6px; background:rgba(154,165,188,0.28);';
+                    menu.appendChild(hr);
+                    return;
+                }
+                const itemBtn = document.createElement('button');
+                itemBtn.type = 'button';
+                itemBtn.className = 'clay-select-option';
+                itemBtn.setAttribute('role', 'menuitem');
+                itemBtn.disabled = !!act.disabled;
+                if (act.title) itemBtn.title = act.title;
+                itemBtn.style.justifyContent = 'flex-start';
+                itemBtn.style.gap = '0.55rem';
+                itemBtn.style.color = act.disabled ? '#9aa5bc' : act.color;
+                itemBtn.innerHTML = `<i class="${act.icon}" style="width:16px; text-align:center;"></i><span>${act.label}</span>`;
+                itemBtn.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    closeMenu();
+                    if (!act.disabled) act.onClick();
+                });
+                menu.appendChild(itemBtn);
+            });
+
+            document.body.appendChild(menu);
+            triggerBtn.setAttribute('aria-expanded', 'true');
+
+            // Viewport-aware placement aligned to right edge of trigger, flipping up if near bottom
+            const rect = triggerBtn.getBoundingClientRect();
+            const mRect = menu.getBoundingClientRect();
+            const gap = 6;
+            const margin = 12;
+            const spaceBelow = window.innerHeight - rect.bottom - margin;
+            const openUp = spaceBelow < mRect.height && rect.top > mRect.height;
+
+            let left = rect.right - mRect.width;
+            if (left < margin) left = margin;
+            if (left + mRect.width > window.innerWidth - margin) {
+                left = window.innerWidth - margin - mRect.width;
+            }
+            menu.style.left = `${left}px`;
+            menu.style.top = openUp
+                ? `${Math.max(margin, rect.top - gap - mRect.height)}px`
+                : `${Math.min(window.innerHeight - margin - mRect.height, rect.bottom + gap)}px`;
+            menu.classList.toggle('is-above', openUp);
+
+            activeRowMenuClose = closeMenu;
+            document.addEventListener('pointerdown', onOutside, true);
+            document.addEventListener('keydown', onEsc, true);
+            window.addEventListener('scroll', closeMenu, true);
+            window.addEventListener('resize', closeMenu);
+        }
+
+        rowsContainer.querySelectorAll('.btn-budget-more-actions').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
-                triggerClientLinkModal(btn.getAttribute('data-id'), btn);
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                const isReadonly = btn.getAttribute('data-readonly') === '1';
+                if (btn.getAttribute('aria-expanded') === 'true' && activeRowMenuClose) {
+                    activeRowMenuClose();
+                    return;
+                }
+                openBudgetActionsMenu(btn, id, isReadonly);
             });
         });
 
