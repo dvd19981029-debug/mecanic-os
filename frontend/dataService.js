@@ -764,6 +764,9 @@ const dataService = {
                     }
                 }
 
+                // 1b. Self-heal orphan models: ensure every model's parent brand exists in marcas_vehiculos before cloud diff
+                this._healOrphanVehicleBrands(db);
+
                 // 2. Perform automated granular diffing per subcollection
                 for (const config of collectionConfigs) {
                     const newItems = db[config.name] || [];
@@ -1145,6 +1148,15 @@ const dataService = {
                             }
                         }
                     }
+                    if (
+                        (config.name === 'marcas_vehiculos' || config.name === 'modelos_vehiculos') &&
+                        serverFirstDone['marcas_vehiculos'] &&
+                        serverFirstDone['modelos_vehiculos']
+                    ) {
+                        if (this._healOrphanVehicleBrands(this.cache)) {
+                            updated = true;
+                        }
+                    }
                 }
 
                 if (updated) {
@@ -1179,6 +1191,33 @@ const dataService = {
 
     // Solo cancela los listeners de Firestore (NO limpia activeUserUid).
     // Llamar disconnect() para un cierre de sesión completo.
+    _healOrphanVehicleBrands(targetDb) {
+        if (!targetDb || !Array.isArray(targetDb.modelos_vehiculos) || targetDb.modelos_vehiculos.length === 0) {
+            return false;
+        }
+        if (!Array.isArray(targetDb.marcas_vehiculos)) {
+            targetDb.marcas_vehiculos = [];
+        }
+        const existingIds = new Set(targetDb.marcas_vehiculos.map(m => m && m.id).filter(Boolean));
+        const existingNames = new Set(
+            targetDb.marcas_vehiculos.map(m => ((m && m.nombre) || '').trim().toLowerCase()).filter(Boolean)
+        );
+        let healed = false;
+        for (const mod of targetDb.modelos_vehiculos) {
+            if (!mod) continue;
+            const mid = (mod.marca_id || '').trim();
+            const mn = (mod.marca_nombre || '').trim();
+            if (!mid || !mn) continue;
+            if (!existingIds.has(mid) && !existingNames.has(mn.toLowerCase())) {
+                targetDb.marcas_vehiculos.push({ id: mid, nombre: mn, activa: true });
+                existingIds.add(mid);
+                existingNames.add(mn.toLowerCase());
+                healed = true;
+            }
+        }
+        return healed;
+    },
+
     stopSync() {
         this.listeners.forEach(unsubscribe => unsubscribe());
         this.listeners = [];
