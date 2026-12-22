@@ -478,26 +478,17 @@ export function makeSelectSearchable(selectId, placeholderText) {
     // Create container
     const container = document.createElement('div');
     container.className = 'searchable-select-container';
-    container.style.position = 'relative';
-    container.style.width = '100%';
-    
+
     // Create text input
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'searchable-select-input';
     input.placeholder = placeholderText;
-    input.style.width = '100%';
-    input.style.padding = '0.65rem';
-    input.style.borderRadius = '6px';
-    input.style.background = 'var(--bg-input)';
-    input.style.border = '1px solid var(--border-color)';
-    input.style.color = 'var(--text-primary)';
-    input.style.fontFamily = 'inherit';
     input.autocomplete = 'off';
     if (originalSelect.dataset.wasRequired === 'true') {
         input.required = true;
     }
-    
+
     // Set initial value
     const selectedIdx = originalSelect.selectedIndex;
     if (selectedIdx >= 0 && originalSelect.options[selectedIdx].value !== '') {
@@ -505,102 +496,105 @@ export function makeSelectSearchable(selectId, placeholderText) {
     } else {
         input.value = '';
     }
-    
+
     // Chevron icon
     const chevron = document.createElement('i');
-    chevron.className = 'fa-solid fa-chevron-down';
-    chevron.style.position = 'absolute';
-    chevron.style.right = '12px';
-    chevron.style.top = '50%';
-    chevron.style.transform = 'translateY(-50%)';
-    chevron.style.pointerEvents = 'none';
-    chevron.style.color = 'var(--text-secondary)';
-    chevron.style.fontSize = '0.8rem';
-    
+    chevron.className = 'fa-solid fa-chevron-down searchable-select-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+
     // Dropdown list
     const dropdown = document.createElement('div');
     dropdown.className = 'searchable-select-dropdown';
+    dropdown.setAttribute('role', 'listbox');
     dropdown.style.display = 'none';
-    dropdown.style.position = 'absolute';
-    dropdown.style.top = '100%';
-    dropdown.style.left = '0';
-    dropdown.style.right = '0';
-    dropdown.style.maxHeight = '200px';
-    dropdown.style.overflowY = 'auto';
-    dropdown.style.background = 'var(--bg-card)';
-    dropdown.style.border = '1px solid var(--border-color)';
-    dropdown.style.borderRadius = '6px';
-    dropdown.style.zIndex = '1000';
-    dropdown.style.boxShadow = '0 8px 16px rgba(0,0,0,0.5)';
-    dropdown.style.marginTop = '4px';
-    
+
     container.appendChild(input);
     container.appendChild(chevron);
     container.appendChild(dropdown);
-    
+
     // Insert container after original select
     originalSelect.parentNode.insertBefore(container, originalSelect.nextSibling);
-    
+
+    function openDropdown() {
+        dropdown.style.display = 'flex';
+        container.classList.add('is-open');
+    }
+
+    function closeDropdown() {
+        dropdown.style.display = 'none';
+        container.classList.remove('is-open');
+    }
+
     // Helper to render matching options
     function populateDropdown(filterText = '') {
         dropdown.innerHTML = '';
         const options = Array.from(originalSelect.options);
-        
+
         // Filter out initial empty placeholder if we have search input
         const filtered = options.filter((opt, idx) => {
             if (idx === 0 && opt.value === '') return false;
             return matchesMultiFieldSearch([opt.textContent, opt.value], filterText);
         });
-        
+
         if (filtered.length === 0) {
-            dropdown.innerHTML = '<div style="padding:0.65rem; color:var(--text-muted); text-align:center; font-size:0.85rem;">Sin resultados</div>';
+            dropdown.innerHTML = '<div class="searchable-select-empty">Sin resultados</div>';
             return;
         }
-        
+
         const maxOptions = filterText.trim() ? 200 : 100;
         const toShow = filtered.slice(0, maxOptions);
+        const currentValue = originalSelect.value;
 
         toShow.forEach(opt => {
             const item = document.createElement('div');
-            item.style.padding = '0.65rem 1rem';
-            item.style.cursor = 'pointer';
-            item.style.fontSize = '0.9rem';
-            item.style.color = 'var(--text-primary)';
-            item.style.borderBottom = '1px solid rgba(255,255,255,0.03)';
-            item.textContent = opt.textContent;
-            
-            item.addEventListener('mouseenter', () => item.style.background = 'rgba(255,255,255,0.05)');
-            item.addEventListener('mouseleave', () => item.style.background = 'transparent');
-            
+            item.className = 'searchable-select-item';
+            item.setAttribute('role', 'option');
+            if (opt.value === currentValue && currentValue !== '') {
+                item.classList.add('is-selected');
+                item.setAttribute('aria-selected', 'true');
+            }
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'searchable-select-item-label';
+            labelSpan.textContent = opt.textContent;
+            item.appendChild(labelSpan);
+
+            if (opt.value === currentValue && currentValue !== '') {
+                const checkIcon = document.createElement('i');
+                checkIcon.className = 'fa-solid fa-check searchable-select-check';
+                checkIcon.setAttribute('aria-hidden', 'true');
+                item.appendChild(checkIcon);
+            }
+
             item.addEventListener('click', () => {
                 input.value = opt.textContent;
                 originalSelect.value = opt.value;
                 originalSelect.dispatchEvent(new Event('change'));
-                dropdown.style.display = 'none';
+                closeDropdown();
             });
             dropdown.appendChild(item);
         });
 
         if (filtered.length > maxOptions) {
             const more = document.createElement('div');
-            more.style.cssText = 'padding:0.5rem 1rem; color:var(--text-muted); text-align:center; font-size:0.75rem;';
+            more.className = 'searchable-select-more';
             more.textContent = `Mostrando ${maxOptions} de ${filtered.length}. Escribe para filtrar...`;
             dropdown.appendChild(more);
         }
     }
-    
+
     // Open on focus/click
     input.addEventListener('focus', () => {
         if (originalSelect.disabled) return;
         populateDropdown(''); // Show all options initially on focus
-        dropdown.style.display = 'block';
+        openDropdown();
         setTimeout(() => input.select(), 50); // Highlight text to allow immediate typing
     });
 
     // Keyboard navigation
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            dropdown.style.display = 'none';
+            closeDropdown();
             input.blur();
             const curIdx = originalSelect.selectedIndex;
             if (curIdx >= 0 && originalSelect.options[curIdx].value !== '') {
@@ -610,20 +604,20 @@ export function makeSelectSearchable(selectId, placeholderText) {
             }
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            const firstItem = dropdown.querySelector('div');
-            if (firstItem && firstItem.textContent !== 'Sin resultados') {
+            const firstItem = dropdown.querySelector('.searchable-select-item');
+            if (firstItem) {
                 firstItem.click();
             } else {
-                dropdown.style.display = 'none';
+                closeDropdown();
             }
             input.blur();
         }
     });
-    
+
     // Close when clicking outside
     document.addEventListener('click', (e) => {
         if (!container.contains(e.target)) {
-            dropdown.style.display = 'none';
+            closeDropdown();
             // Restore correct value text if invalid
             const curIdx = originalSelect.selectedIndex;
             if (curIdx >= 0 && originalSelect.options[curIdx].value !== '') {

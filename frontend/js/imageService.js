@@ -3,7 +3,7 @@
  * Compresión inteligente en el navegador y almacenamiento en Firebase Storage
  */
 
-import { showToast, escapeHtml } from './utils.js?v=90';
+import { showToast, escapeHtml } from './utils.js?v=91';
 
 /**
  * Comprime una imagen en el cliente utilizando Canvas API antes de subirla

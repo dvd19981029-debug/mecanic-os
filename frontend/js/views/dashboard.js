@@ -2,7 +2,7 @@
  * Mecanic OS - Dashboard View Module
  */
 
-import { saveDatabase } from '../../app.js?v=91';
+import { saveDatabase } from '../../app.js?v=92';
 
 const DASHBOARD_CLAY_STYLES = `
     .dashboard-clay {

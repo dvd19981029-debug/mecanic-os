@@ -5,9 +5,9 @@
 import {
     saveDatabase,
     getActiveUser
-} from '../../../app.js?v=91';
+} from '../../../app.js?v=92';
 
-import { showToast, html } from '../../utils.js?v=69';
+import { showToast, html } from '../../utils.js?v=70';
 
 export function getServiciosHtml(ctx) {
     const activeUser = typeof getActiveUser === 'function' ? getActiveUser() : null;
