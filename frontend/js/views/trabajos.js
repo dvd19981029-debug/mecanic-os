@@ -9,7 +9,7 @@ import {
     escapeHtml,
     matchesMultiFieldSearch
 } from '../utils.js?v=71';
-import { exportBudgetPDF } from './presupuestos.js?v=169';
+import { exportBudgetPDF } from './presupuestos.js?v=170';
 
 export function renderTrabajosTaller(container) {
     const db = getDatabase();

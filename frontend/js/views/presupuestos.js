@@ -10,7 +10,7 @@ import {
 import { renderBudgetEditor } from './presupuestos/editor.js?v=6';
 import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
 import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
-import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=3';
+import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=4';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
 export { renderBudgetEditor } from './presupuestos/editor.js?v=6';
@@ -555,10 +555,17 @@ export function renderPresupuestos(container, queryParams) {
                 <div style="margin-top:0.75rem;">
                     ${statusBlock}
                     <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.35rem; text-transform:uppercase;">Enlace único de seguimiento y firma</label>
-                    <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+                    <div style="display:flex; gap:0.5rem; margin-bottom:0.65rem;">
                         <input type="text" id="client-portal-url-input" readonly value="${escapeHtml(url)}" style="flex:1; font-size:0.82rem; font-family:monospace;">
                         <button type="button" id="btn-copy-client-portal-url" class="btn btn-secondary" style="white-space:nowrap;"><i class="fa-regular fa-copy"></i> Copiar</button>
                     </div>
+                    <p style="margin:0 0 1rem; font-size:0.78rem; color:var(--text-secondary);">
+                        <i class="fa-solid fa-shield-halved" style="color:#2855d6;"></i>
+                        Vigencia: <strong>7 días</strong> · ${payload?.requirePin
+                            ? `Protegido con los últimos 4 dígitos del teléfono (<strong>••••${escapeHtml(payload.pinLast4 || '')}</strong>).`
+                            : 'Sin PIN de teléfono (el cliente no tiene teléfono registrado).'
+                        }
+                    </p>
                     <div style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:flex-end;">
                         <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-regular fa-eye"></i> Vista previa</a>
                         <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="background:#16a34a; border:none;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</a>

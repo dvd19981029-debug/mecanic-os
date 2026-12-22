@@ -94,10 +94,13 @@ service cloud.firestore {
     // PORTAL PUBLICO DE SEGUIMIENTO Y APROBACION DE PRESUPUESTOS
     // ============================================================
     // Cada documento usa un token aleatorio no predecible (nunca allow list).
-    // El cliente sin sesion puede consultar solo su token exacto y enviar
-    // su aprobacion/firma una sola vez mientras clientDecision == 'pending'.
+    // Caduca automaticamente a los 7 dias (expiresAt) y exige los ultimos 4 digitos
+    // del telefono del cliente (clientPinCheck == pinLast4) al enviar aprobacion/firma.
     match /public_orders/{token} {
-      allow get: if true;
+      allow get: if resource == null
+        || !('expiresAt' in resource.data)
+        || request.time < resource.data.expiresAt
+        || (request.auth != null && resource.data.workshopId == request.auth.uid);
       allow list: if false;
       allow create: if request.auth != null
         && request.resource.data.workshopId == request.auth.uid;
@@ -106,6 +109,12 @@ service cloud.firestore {
       allow update: if (request.auth != null && resource.data.workshopId == request.auth.uid)
         || (
           resource.data.clientDecision == 'pending'
+          && (!('expiresAt' in resource.data) || request.time < resource.data.expiresAt)
+          && (
+            !('requirePin' in resource.data)
+            || resource.data.requirePin != true
+            || request.resource.data.clientPinCheck == resource.data.pinLast4
+          )
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'clientDecision',
             'approvedItemKeys',
@@ -115,6 +124,7 @@ service cloud.firestore {
             'clientSignatureName',
             'clientComments',
             'clientDecidedAt',
+            'clientPinCheck',
             'updatedAt'
           ])
           && request.resource.data.clientDecision in ['approved', 'partial', 'declined']

@@ -30,12 +30,15 @@ export function buildPublicOrderUrl(token) {
     return `${getPublicBaseUrl()}#seguimiento?t=${encodeURIComponent(token)}`;
 }
 
-export function buildWhatsAppOrderUrl(phone, { clienteNombre, tallerNombre, placas, url }) {
+export function buildWhatsAppOrderUrl(phone, { clienteNombre, tallerNombre, placas, url, requirePin }) {
     const digits = String(phone || '').replace(/\D/g, '');
     const normalizedPhone = digits.length === 8 ? `503${digits}` : digits;
     const greeting = clienteNombre ? `Hola ${clienteNombre}, ` : 'Hola, ';
     const vehiclePart = placas ? ` de su vehículo placa ${placas}` : '';
-    const msg = `${greeting}le saludamos de ${tallerNombre || 'su taller'}. Aquí puede ver el diagnóstico, aprobar su presupuesto y seguir en vivo el estado${vehiclePart}:\n\n${url}`;
+    const securityNote = requirePin
+        ? `\n\nPor seguridad, al abrir le pedirá los últimos 4 dígitos de su teléfono (enlace válido por 7 días).`
+        : `\n\n(Enlace válido por 7 días).`;
+    const msg = `${greeting}le saludamos de ${tallerNombre || 'su taller'}. Aquí puede ver el diagnóstico, aprobar su presupuesto y seguir en vivo el estado${vehiclePart}:\n\n${url}${securityNote}`;
     const base = normalizedPhone ? `https://wa.me/${normalizedPhone}` : 'https://wa.me/';
     return `${base}?text=${encodeURIComponent(msg)}`;
 }
@@ -177,6 +180,15 @@ export async function publishPublicOrderSnapshot(budget, db) {
         if (snap.exists) existing = snap.data();
     } catch (_) { /* first create */ }
 
+    const clientPhoneRaw = String(budget['Telefono 1 '] || client['Telefono 1 '] || client.Telefono || '').trim();
+    const clientPhoneDigits = clientPhoneRaw.replace(/\D/g, '');
+    const requirePin = clientPhoneDigits.length >= 4;
+    const pinLast4 = requirePin ? clientPhoneDigits.slice(-4) : '';
+    const expiresDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const expiresAtValue = (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.Timestamp)
+        ? firebase.firestore.Timestamp.fromDate(expiresDate)
+        : expiresDate;
+
     const payload = {
         token,
         workshopId,
@@ -190,8 +202,12 @@ export async function publishPublicOrderSnapshot(budget, db) {
         },
         cliente: {
             nombre: budget.Nombre || client.Nombre || 'Cliente',
-            telefono: budget['Telefono 1 '] || client['Telefono 1 '] || client.Telefono || ''
+            telefono: clientPhoneRaw
         },
+        requirePin,
+        pinLast4,
+        expiresAt: expiresAtValue,
+        expiresAtIso: expiresDate.toISOString(),
         vehiculo: {
             placas: budget.Placas || vehicle.Placas || vehicle.Placa || 'N/A',
             marca: vehicle.Marca || '',
@@ -225,7 +241,8 @@ export async function publishPublicOrderSnapshot(budget, db) {
         clienteNombre: payload.cliente.nombre,
         tallerNombre: payload.workshop.nombre,
         placas: payload.vehiculo.placas,
-        url
+        url,
+        requirePin: payload.requirePin
     });
 
     return { token, url, whatsappUrl, payload: existing ? { ...existing, ...payload } : payload };
@@ -761,8 +778,129 @@ export function renderSeguimientoPublico(container) {
 
     const docRef = dbFirestore.collection('public_orders').doc(token);
     let selectedKeys = null;
+    const pinSessionKey = `seg_pin_ok_${token}`;
+    let verifiedPin = '';
+    try {
+        verifiedPin = sessionStorage.getItem(pinSessionKey) || '';
+    } catch (_) { verifiedPin = ''; }
+
+    function isExpiredData(data) {
+        if (!data) return false;
+        if (data.expiresAt && typeof data.expiresAt.toMillis === 'function') {
+            return Date.now() > data.expiresAt.toMillis();
+        }
+        if (data.expiresAtIso) {
+            return Date.now() > new Date(data.expiresAtIso).getTime();
+        }
+        return false;
+    }
+
+    function renderExpiredState() {
+        container.innerHTML = `
+            <div class="seguimiento-clay">
+                <div class="seg-shell">
+                    <div class="seg-card" style="text-align:center; padding: 2.5rem 1.25rem;">
+                        <img src="assets/mecanic-os-icon.png" alt="Mecanic OS" class="seg-logo" style="margin: 0 auto 0.85rem;">
+                        <h2 style="margin:0 0 0.5rem; font-size:1.25rem;">Este enlace ha vencido</h2>
+                        <p style="margin:0; color:#5a667a; font-size:0.92rem;">Por seguridad, los enlaces de seguimiento tienen una vigencia de 7 días. Solicita un enlace actualizado al taller.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderPinGate(data) {
+        const ws = data.workshop || {};
+        const logoSrc = ws.logo || 'assets/mecanic-os-icon.png';
+        container.innerHTML = `
+            <div class="seguimiento-clay">
+                <div class="seg-shell" style="max-width: 440px; padding-top: 2rem;">
+                    <div class="seg-card" style="text-align:center; padding: 2rem 1.35rem;">
+                        <img src="${logoSrc}" alt="${escapeHtml(ws.nombre || 'Taller')}" class="seg-logo" style="margin: 0 auto 0.9rem; width: 60px; height: 60px;">
+                        <h1 class="seg-ws-name" style="margin-bottom:0.25rem;">${escapeHtml(ws.nombre || 'Taller Mecánico')}</h1>
+                        <p style="margin:0 0 1.25rem; color:#5a667a; font-size:0.88rem;">
+                            <i class="fa-solid fa-shield-halved" style="color:#2855d6;"></i> Verificación de seguridad
+                        </p>
+                        <label for="seg-pin-input" class="seg-meta-label" style="margin-bottom:0.5rem; text-align:left;">
+                            Ingresa los últimos 4 dígitos de tu teléfono
+                        </label>
+                        <input
+                            id="seg-pin-input"
+                            class="seg-input"
+                            type="tel"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            maxlength="4"
+                            autocomplete="one-time-code"
+                            placeholder="••••"
+                            style="text-align:center; font-size:1.55rem; letter-spacing:0.45em; font-weight:800; margin-bottom:0.85rem;"
+                        >
+                        <button type="button" id="seg-pin-submit" class="seg-btn-primary">
+                            <i class="fa-solid fa-lock-open"></i> Ver estado y presupuesto
+                        </button>
+                        <p id="seg-pin-error" style="display:none; margin:0.7rem 0 0; color:#dc2626; font-size:0.84rem; font-weight:700;"></p>
+                    </div>
+                    <div class="seg-footer">
+                        Enlace protegido · <strong>Mecanic OS</strong>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const input = document.getElementById('seg-pin-input');
+        const btn = document.getElementById('seg-pin-submit');
+        const errEl = document.getElementById('seg-pin-error');
+        if (input) input.focus();
+
+        const attemptUnlock = () => {
+            const digits = String(input?.value || '').replace(/\D/g, '').slice(0, 4);
+            if (digits.length !== 4) {
+                if (errEl) {
+                    errEl.textContent = 'Ingresa los 4 últimos dígitos de tu teléfono.';
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
+            if (digits === String(data.pinLast4 || '')) {
+                verifiedPin = digits;
+                try { sessionStorage.setItem(pinSessionKey, digits); } catch (_) {}
+                renderOrder(data);
+            } else {
+                if (errEl) {
+                    errEl.textContent = 'Los dígitos no coinciden con el teléfono registrado.';
+                    errEl.style.display = 'block';
+                }
+                if (input) {
+                    input.value = '';
+                    input.focus();
+                }
+            }
+        };
+
+        if (btn) btn.addEventListener('click', attemptUnlock);
+        if (input) {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    attemptUnlock();
+                }
+            });
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/\D/g, '').slice(0, 4);
+                if (errEl) errEl.style.display = 'none';
+            });
+        }
+    }
 
     function renderOrder(data) {
+        if (isExpiredData(data)) {
+            renderExpiredState();
+            return;
+        }
+        if (data.requirePin && verifiedPin !== String(data.pinLast4 || '')) {
+            renderPinGate(data);
+            return;
+        }
         const estadoInfo = mapEstadoInfo(data.estadoCodigo);
         const ws = data.workshop || {};
         const veh = data.vehiculo || {};
@@ -1112,7 +1250,7 @@ export function renderSeguimientoPublico(container) {
                         const { total } = computeSelectedTotal();
                         const signatureData = canvas ? canvas.toDataURL('image/png') : '';
 
-                        await docRef.update({
+                        const updatePayload = {
                             clientDecision: decision,
                             approvedItemKeys: approvedKeys,
                             declinedItemKeys: declinedKeys,
@@ -1122,7 +1260,11 @@ export function renderSeguimientoPublico(container) {
                             clientComments: comments,
                             clientDecidedAt: new Date().toISOString(),
                             updatedAt: new Date().toISOString()
-                        });
+                        };
+                        if (data.requirePin) {
+                            updatePayload.clientPinCheck = verifiedPin;
+                        }
+                        await docRef.update(updatePayload);
                     } catch (err) {
                         approveBtn.disabled = false;
                         approveBtn.innerHTML = '<i class="fa-solid fa-check-double"></i> Aprobar y Firmar Presupuesto';
@@ -1139,7 +1281,7 @@ export function renderSeguimientoPublico(container) {
                     const comments = (document.getElementById('seg-comments')?.value || '').trim();
                     declineBtn.disabled = true;
                     try {
-                        await docRef.update({
+                        const declinePayload = {
                             clientDecision: 'declined',
                             approvedItemKeys: [],
                             declinedItemKeys: items.map(it => it.key),
@@ -1149,7 +1291,11 @@ export function renderSeguimientoPublico(container) {
                             clientComments: comments,
                             clientDecidedAt: new Date().toISOString(),
                             updatedAt: new Date().toISOString()
-                        });
+                        };
+                        if (data.requirePin) {
+                            declinePayload.clientPinCheck = verifiedPin;
+                        }
+                        await docRef.update(declinePayload);
                     } catch (err) {
                         declineBtn.disabled = false;
                         showErr('No se pudo registrar tu respuesta. Intenta nuevamente.');
@@ -1178,6 +1324,10 @@ export function renderSeguimientoPublico(container) {
         renderOrder(snap.data());
     }, (err) => {
         console.error('Error escuchando public_orders:', err);
+        if (err && (err.code === 'permission-denied' || String(err.message || '').includes('permission'))) {
+            renderExpiredState();
+            return;
+        }
         container.innerHTML = `
             <div class="seguimiento-clay">
                 <div class="seg-shell">
