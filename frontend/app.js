@@ -32,7 +32,7 @@ import {
     setupOfficialCatalogsSelect,
     getGirosOptionsHtml,
     getValidEconomicActivityCode
-} from './js/ui.js?v=92';
+} from './js/ui.js?v=93';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;

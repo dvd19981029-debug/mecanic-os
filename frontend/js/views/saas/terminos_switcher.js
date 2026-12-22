@@ -5,7 +5,7 @@ import {
     updateUserUI,
     updateSidebarBrand,
     updateNotifications
-} from '../../../app.js?v=94';
+} from '../../../app.js?v=95';
 import {
     showToast,
     escapeHtml,

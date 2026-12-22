@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=94';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=95';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -131,13 +131,9 @@ export function updateUserUI() {
 
 // Update Sidebar brand name
 export function updateSidebarBrand() {
-    const db = getDatabase();
-    if (db) {
-        const ws = getWorkshopConfig(db);
-        const brandEl = (document && typeof document.querySelector === 'function') ? document.querySelector('.brand-tag') : null;
-        if (brandEl) {
-            brandEl.textContent = ws.logoText || 'MecanicOS';
-        }
+    const brandEl = (document && typeof document.querySelector === 'function') ? document.querySelector('.brand-tag') : null;
+    if (brandEl) {
+        brandEl.textContent = 'Una Marca de Grupo Kode';
     }
 }
 

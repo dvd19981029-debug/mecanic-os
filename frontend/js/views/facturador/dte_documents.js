@@ -7,7 +7,7 @@ import {
     getWorkshopConfig,
     getBudgetGrandTotal,
     getSecureDteConfig
-} from '../../../app.js?v=94';
+} from '../../../app.js?v=95';
 import {
     showToast,
     escapeHtml,
@@ -15,7 +15,7 @@ import {
     getBackendUrl,
     safe
 } from '../../utils.js?v=71';
-import { calculateBudgetTotals } from '../presupuestos.js?v=164';
+import { calculateBudgetTotals } from '../presupuestos.js?v=165';
 
 export function missingContributorFields(c) {
     c = c || {};

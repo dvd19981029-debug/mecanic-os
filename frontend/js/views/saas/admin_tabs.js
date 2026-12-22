@@ -1,4 +1,4 @@
-import { safe } from '../../../app.js?v=94';
+import { safe } from '../../../app.js?v=95';
 import { showToast, escapeHtml } from '../../utils.js?v=94';
 
 export function renderRequestsTab(ctx = {}) {
