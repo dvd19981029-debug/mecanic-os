@@ -6,7 +6,7 @@ import {
     saveDatabase,
     getWorkshopConfig,
     getActiveUser
-} from '../../../app.js?v=96';
+} from '../../../app.js?v=97';
 
 import { showToast, html, safe, escapeHtml, getNombreProducto } from '../../utils.js?v=71';
 

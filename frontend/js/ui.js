@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=96';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=97';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -404,10 +404,16 @@ export function getValidEconomicActivityCode(val) {
 const FEATURE_ANNOUNCE_KEY = 'mecanic_os_announce_portal_cliente_v1';
 const FEATURE_ANNOUNCE_END_MS = new Date('2027-01-07T23:59:59-06:00').getTime();
 
-export function maybeShowNewFeatureAnnouncement() {
+export function maybeShowNewFeatureAnnouncement(options = {}) {
     if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
     if (Date.now() > FEATURE_ANNOUNCE_END_MS) return;
     if (localStorage.getItem(FEATURE_ANNOUNCE_KEY) === '1') return;
+    const isLoggedIn = !!options.isLoggedIn;
+    if (!isLoggedIn) {
+        try {
+            if (sessionStorage.getItem(FEATURE_ANNOUNCE_KEY) === '1') return;
+        } catch (_) {}
+    }
     if (document.getElementById('feature-announce-portal-modal')) return;
 
     const modal = document.createElement('div');
@@ -467,7 +473,7 @@ export function maybeShowNewFeatureAnnouncement() {
 
             <div style="display:flex; gap:0.6rem; justify-content:flex-end; flex-wrap:wrap;">
                 <button type="button" id="btn-feature-announce-later" class="btn btn-secondary">Entendido</button>
-                <button type="button" id="btn-feature-announce-try" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Ir a Presupuestos y probarlo</button>
+                ${isLoggedIn ? '<button type="button" id="btn-feature-announce-try" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Ir a Presupuestos y probarlo</button>' : ''}
             </div>
         </div>
     `;
@@ -475,7 +481,13 @@ export function maybeShowNewFeatureAnnouncement() {
     document.body.appendChild(modal);
 
     const dismiss = (goToBudgets) => {
-        try { localStorage.setItem(FEATURE_ANNOUNCE_KEY, '1'); } catch (_) {}
+        try {
+            if (isLoggedIn) {
+                localStorage.setItem(FEATURE_ANNOUNCE_KEY, '1');
+            } else {
+                sessionStorage.setItem(FEATURE_ANNOUNCE_KEY, '1');
+            }
+        } catch (_) {}
         modal.remove();
         if (goToBudgets) {
             window.location.hash = 'presupuestos';
@@ -484,6 +496,7 @@ export function maybeShowNewFeatureAnnouncement() {
 
     modal.querySelector('#close-feature-announce-x').addEventListener('click', () => dismiss(false));
     modal.querySelector('#btn-feature-announce-later').addEventListener('click', () => dismiss(false));
-    modal.querySelector('#btn-feature-announce-try').addEventListener('click', () => dismiss(true));
+    const tryBtn = modal.querySelector('#btn-feature-announce-try');
+    if (tryBtn) tryBtn.addEventListener('click', () => dismiss(true));
     modal.addEventListener('click', (e) => { if (e.target === modal) dismiss(false); });
 }

@@ -2,27 +2,27 @@
  * Mecanic OS - Routing & Navigation Module
  */
 
-import { renderTallerDashboard } from './views/dashboard.js?v=78';
-import { renderConfiguracion } from './views/configuracion.js?v=99';
-import { renderLanding } from './views/landing.js?v=86';
-import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=105';
-import { renderVehiculos } from './views/vehiculos.js?v=114';
-import { renderRevision21 } from './views/revision21.js?v=90';
-import { renderPresupuestos } from './views/presupuestos.js?v=172';
-import { renderKanban } from './views/kanban.js?v=77';
+import { renderTallerDashboard } from './views/dashboard.js?v=79';
+import { renderConfiguracion } from './views/configuracion.js?v=100';
+import { renderLanding } from './views/landing.js?v=87';
+import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=106';
+import { renderVehiculos } from './views/vehiculos.js?v=115';
+import { renderRevision21 } from './views/revision21.js?v=91';
+import { renderPresupuestos } from './views/presupuestos.js?v=173';
+import { renderKanban } from './views/kanban.js?v=78';
 
-import { renderFacturador } from './views/facturador.js?v=174';
-import { renderVentaRapida } from './views/venta_rapida.js?v=124';
-import { renderCaja } from './views/caja.js?v=103';
-import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=77';
-import { renderInventario } from './views/inventario.js?v=95';
-import { renderGastos } from './views/gastos.js?v=101';
-import { renderDashboardBI } from './views/dashboard_bi.js?v=77';
-import { renderPlanilla } from './views/planilla.js?v=77';
-import { renderComisiones } from './views/comisiones.js?v=77';
-import { renderTrabajosTaller } from './views/trabajos.js?v=93';
-import { renderIngresos } from './views/ingresos.js?v=98';
-import { renderLibrosIVA } from './views/libros_iva.js?v=19';
+import { renderFacturador } from './views/facturador.js?v=175';
+import { renderVentaRapida } from './views/venta_rapida.js?v=125';
+import { renderCaja } from './views/caja.js?v=104';
+import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=78';
+import { renderInventario } from './views/inventario.js?v=96';
+import { renderGastos } from './views/gastos.js?v=102';
+import { renderDashboardBI } from './views/dashboard_bi.js?v=78';
+import { renderPlanilla } from './views/planilla.js?v=78';
+import { renderComisiones } from './views/comisiones.js?v=78';
+import { renderTrabajosTaller } from './views/trabajos.js?v=94';
+import { renderIngresos } from './views/ingresos.js?v=99';
+import { renderLibrosIVA } from './views/libros_iva.js?v=20';
 import {
     renderRegistroSaaS,
     renderTerminosSaaS,
@@ -30,22 +30,22 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=116';
+} from './views/saas.js?v=117';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=7';
-import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=5';
+import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=6';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
-} from './views/auth.js?v=91';
+} from './views/auth.js?v=92';
 
 import {
     getActiveUser,
     saveDatabase,
     setSecureDteConfig
-} from '../app.js?v=96';
+} from '../app.js?v=97';
 
 import { showToast } from './utils.js?v=94';
-import { maybeShowNewFeatureAnnouncement } from './ui.js?v=94';
+import { maybeShowNewFeatureAnnouncement } from './ui.js?v=95';
 
 const routes = {
     'taller-dashboard': renderTallerDashboard,
@@ -336,14 +336,15 @@ export function handleRouting() {
             if (overlayEl) overlayEl.style.display = 'none';
             if (mobileDockEl) mobileDockEl.style.display = 'none';
             if (appContainer) appContainer.style.gridTemplateColumns = '1fr';
+            if (routeName === 'lock-screen') {
+                maybeShowNewFeatureAnnouncement({ isLoggedIn: false });
+            }
         } else {
             if (sidebarEl) sidebarEl.style.display = '';
             if (headerEl) headerEl.style.display = '';
             if (mobileDockEl) mobileDockEl.style.display = '';
             if (appContainer) appContainer.style.gridTemplateColumns = '';
-            if (getActiveUser()) {
-                maybeShowNewFeatureAnnouncement();
-            }
+            maybeShowNewFeatureAnnouncement({ isLoggedIn: !!getActiveUser() });
         }
         
         const renderFn = routes[routeName];
