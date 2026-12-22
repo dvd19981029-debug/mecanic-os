@@ -1,42 +1,42 @@
 /* Mecanic OS Premium Theme & Layout System */
 
 :root {
-    /* Color Palette - Premium Dark Mode */
-    --bg-base: #0a0d16;
-    --bg-sidebar: #0f1322;
-    --bg-card: #151a30;
-    --bg-card-hover: #1c223f;
-    --bg-input: #1b203a;
-    --border-color: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(255, 255, 255, 0.15);
+    /* Color Palette - Claymorphism Light Mode */
+    --bg-base: #eef1f6;
+    --bg-sidebar: #faf9f6;
+    --bg-card: #faf9f6;
+    --bg-card-hover: #ffffff;
+    --bg-input: #e6eaf2;
+    --border-color: rgba(24, 33, 50, 0.09);
+    --border-hover: rgba(40, 85, 214, 0.28);
     
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --text-primary: #182132;
+    --text-secondary: #465266;
+    --text-muted: #5a667a;
     
-    /* Neon gradients and primary colors */
-    --primary: #6366f1; /* Indigo */
-    --primary-glow: rgba(99, 102, 241, 0.15);
-    --accent: #a855f7; /* Purple */
-    --cyan: #06b6d4; /* Cyan */
+    /* Brand & semantic colors */
+    --primary: #2855d6;
+    --primary-glow: rgba(40, 85, 214, 0.14);
+    --accent: #6d3ec4;
+    --cyan: #0f766e;
     
-    --success: #10b981; /* Emerald Green */
-    --success-glow: rgba(16, 185, 129, 0.12);
-    --warning: #f59e0b; /* Amber */
-    --warning-glow: rgba(245, 158, 11, 0.12);
-    --danger: #ef4444; /* Rose Red */
-    --danger-glow: rgba(239, 68, 68, 0.12);
+    --success: #15803d;
+    --success-glow: rgba(21, 128, 61, 0.14);
+    --warning: #b45309;
+    --warning-glow: rgba(180, 83, 9, 0.14);
+    --danger: #be2b3c;
+    --danger-glow: rgba(190, 43, 60, 0.14);
     
     /* Typography & Radius */
     --font-heading: 'Outfit', 'Inter', sans-serif;
     --font-body: 'Inter', sans-serif;
-    --radius-sm: 6px;
-    --radius-md: 12px;
-    --radius-lg: 18px;
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 26px;
     
     /* Animation speeds */
-    --transition-fast: 0.15s ease;
-    --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-fast: 0.16s ease;
+    --transition-normal: 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Light Theme Variables (Optional switch, default is dark) */
@@ -2296,6 +2296,276 @@ tr:nth-last-child(2) .dte-actions-dropdown {
 .top-header .notifications-dropdown h3 {
     color: #182132;
 }
+
+/* ====================================================
+   CLAYMORPHISM GLOBAL MODULES & MOBILE APP DOCK
+   ==================================================== */
+body,
+.app-container,
+.main-content,
+.view-container {
+    background: linear-gradient(165deg, #f4f1ea 0%, #eef1f6 52%, #e9edf4 100%);
+    color: #182132;
+    color-scheme: light;
+}
+
+.glass-card {
+    background: #faf9f6;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 24px;
+    box-shadow:
+        0 18px 32px -14px rgba(24, 33, 50, 0.14),
+        0 6px 12px -6px rgba(24, 33, 50, 0.07),
+        inset 0 6px 11px rgba(255, 255, 255, 0.95),
+        inset 0 -7px 13px rgba(152, 163, 186, 0.22);
+    color: #182132;
+}
+
+.glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.96);
+    box-shadow:
+        0 22px 38px -14px rgba(24, 33, 50, 0.17),
+        0 8px 16px -6px rgba(24, 33, 50, 0.08),
+        inset 0 6px 12px rgba(255, 255, 255, 0.96),
+        inset 0 -8px 14px rgba(152, 163, 186, 0.24);
+}
+
+.btn {
+    border-radius: 14px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background: #2855d6;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        0 10px 20px -8px rgba(40, 85, 214, 0.44),
+        inset 0 4px 7px rgba(255, 255, 255, 0.32),
+        inset 0 -4px 8px rgba(17, 36, 108, 0.42);
+}
+
+.btn-secondary {
+    background: #ffffff;
+    color: #182132;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow:
+        0 8px 16px -8px rgba(24, 33, 50, 0.16),
+        inset 0 3px 6px rgba(255, 255, 255, 0.94),
+        inset 0 -3px 6px rgba(154, 165, 188, 0.22);
+}
+
+.btn-success {
+    background: #15803d;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        0 10px 20px -8px rgba(21, 128, 61, 0.42),
+        inset 0 4px 7px rgba(255, 255, 255, 0.3),
+        inset 0 -4px 8px rgba(11, 74, 36, 0.42);
+}
+
+.btn-danger {
+    background: #be2b3c;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        0 10px 20px -8px rgba(190, 43, 60, 0.4),
+        inset 0 4px 7px rgba(255, 255, 255, 0.28),
+        inset 0 -4px 8px rgba(110, 18, 29, 0.42);
+}
+
+.view-container input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.view-container select,
+.view-container textarea,
+.modal-content input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.modal-content select,
+.modal-content textarea {
+    background-color: #e6eaf2;
+    color: #182132;
+    border: 1px solid rgba(24, 33, 50, 0.12);
+    border-radius: 13px;
+    box-shadow:
+        inset 0 4px 8px rgba(132, 145, 170, 0.22),
+        inset 0 -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+.view-container input:focus,
+.view-container select:focus,
+.view-container textarea:focus,
+.modal-content input:focus,
+.modal-content select:focus,
+.modal-content textarea:focus {
+    background-color: #ffffff;
+    border-color: #2855d6;
+    outline: 2px solid rgba(40, 85, 214, 0.25);
+}
+
+.modal-content {
+    background: #faf9f6;
+    color: #182132;
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    border-radius: 26px;
+    box-shadow:
+        0 26px 48px -18px rgba(24, 33, 50, 0.28),
+        inset 0 6px 12px rgba(255, 255, 255, 0.95);
+}
+
+.table-container table th {
+    background: #e9edf5;
+    color: #465266;
+    border-bottom: 1px solid rgba(24, 33, 50, 0.08);
+}
+
+.table-container table td {
+    color: #182132;
+    border-bottom: 1px solid rgba(24, 33, 50, 0.06);
+}
+
+.table-container table tbody tr:hover {
+    background-color: rgba(40, 85, 214, 0.05);
+}
+
+.kanban-column {
+    background: #e4e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 22px;
+    box-shadow:
+        inset 0 5px 10px rgba(132, 145, 170, 0.24),
+        inset 0 -4px 8px rgba(255, 255, 255, 0.85);
+}
+
+.kanban-card {
+    background: #faf9f6;
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    border-radius: 18px;
+    box-shadow:
+        0 10px 20px -10px rgba(24, 33, 50, 0.16),
+        inset 0 4px 8px rgba(255, 255, 255, 0.94),
+        inset 0 -4px 8px rgba(154, 165, 188, 0.22);
+    color: #182132;
+}
+
+.dte-actions-dropdown {
+    background: #faf9f6;
+    border: 1px solid rgba(24, 33, 50, 0.1);
+    border-radius: 14px;
+    box-shadow: 0 14px 28px -10px rgba(24, 33, 50, 0.22);
+}
+
+.dte-dropdown-item {
+    color: #182132;
+}
+
+.dte-dropdown-item:hover {
+    background: rgba(40, 85, 214, 0.08);
+}
+
+/* Mobile Floating Bottom Dock (hidden on desktop) */
+.mobile-bottom-dock {
+    display: none;
+}
+
+@media screen and (max-width: 900px) {
+    .view-container {
+        padding: 0.9rem 0.9rem 6.25rem 0.9rem;
+    }
+
+    .mobile-bottom-dock {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        position: fixed;
+        inset-inline: 12px;
+        inset-block-end: max(10px, env(safe-area-inset-bottom));
+        z-index: 1500;
+        padding: 6px;
+        border-radius: 26px;
+        background: rgba(250, 249, 246, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow:
+            0 16px 32px -12px rgba(24, 33, 50, 0.26),
+            inset 0 4px 8px rgba(255, 255, 255, 0.95),
+            inset 0 -4px 8px rgba(154, 165, 188, 0.22);
+    }
+
+    .mobile-dock-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-block-size: 48px;
+        padding: 6px 4px;
+        border: none;
+        border-radius: 20px;
+        background: transparent;
+        color: #5a667a;
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .mobile-dock-tab i {
+        font-size: 1.05rem;
+    }
+
+    .mobile-dock-tab.active {
+        background: #2855d6;
+        color: #ffffff;
+        box-shadow:
+            0 8px 16px -6px rgba(40, 85, 214, 0.46),
+            inset 0 3px 5px rgba(255, 255, 255, 0.34),
+            inset 0 -3px 6px rgba(17, 36, 108, 0.4);
+    }
+
+    /* Compact 3-column app launcher grid on phone */
+    .dashboard-clay .dc-launcher-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.65rem;
+    }
+
+    .dashboard-clay .dc-app-tile {
+        padding: 0.9rem 0.45rem 0.75rem 0.45rem;
+        border-radius: 22px;
+        gap: 0.45rem;
+    }
+
+    .dashboard-clay .dc-tile--lg {
+        inline-size: 48px;
+        block-size: 48px;
+        border-radius: 16px;
+        font-size: 1.25rem;
+    }
+
+    .dashboard-clay .dc-app-name {
+        font-size: 0.76rem;
+    }
+
+    .dashboard-clay .dc-app-desc {
+        display: none;
+    }
+
+    .dashboard-clay .dc-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .dashboard-clay .dc-kpi-card {
+        padding: 1rem;
+    }
+}
+
 
 
 

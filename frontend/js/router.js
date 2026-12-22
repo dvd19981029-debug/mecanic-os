@@ -323,15 +323,18 @@ export function handleRouting() {
         const headerEl = document.querySelector('.top-header');
         const appContainer = document.querySelector('.app-container');
         const overlayEl = document.getElementById('sidebar-overlay');
+        const mobileDockEl = document.getElementById('mobile-bottom-dock');
         
         if (isFullScreenRoute) {
             if (sidebarEl) sidebarEl.style.display = 'none';
             if (headerEl) headerEl.style.display = 'none';
             if (overlayEl) overlayEl.style.display = 'none';
+            if (mobileDockEl) mobileDockEl.style.display = 'none';
             if (appContainer) appContainer.style.gridTemplateColumns = '1fr';
         } else {
             if (sidebarEl) sidebarEl.style.display = '';
             if (headerEl) headerEl.style.display = '';
+            if (mobileDockEl) mobileDockEl.style.display = '';
             if (appContainer) appContainer.style.gridTemplateColumns = '';
         }
         
@@ -344,6 +347,16 @@ export function handleRouting() {
                 } else {
                     item.classList.remove('active');
                 }
+            });
+
+            // Sync active state on mobile floating dock
+            document.querySelectorAll('.mobile-dock-tab[data-dock-route]').forEach(tab => {
+                const dockRoute = tab.getAttribute('data-dock-route');
+                const isActive =
+                    dockRoute === routeName ||
+                    (dockRoute === 'kanban' && ['trabajos-taller', 'ingresos', 'revision-21'].includes(routeName)) ||
+                    (dockRoute === 'facturador' && ['venta-rapida', 'caja', 'presupuestos'].includes(routeName));
+                tab.classList.toggle('active', isActive);
             });
             
             // Dynamic view titles
@@ -429,6 +442,7 @@ export function initRouter() {
     const overlay = document.getElementById('sidebar-overlay');
     const toggleBtn = document.getElementById('mobile-menu-toggle');
     const closeBtn = document.getElementById('mobile-menu-close');
+    const dockMenuBtn = document.getElementById('mobile-dock-menu-btn');
 
     function closeMobileMenu() {
         if (sidebar && overlay) {
@@ -437,12 +451,30 @@ export function initRouter() {
         }
     }
 
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
+    function openMobileMenu() {
+        if (sidebar && overlay) {
             sidebar.classList.add('active');
             overlay.classList.add('active');
-        });
+        }
     }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', openMobileMenu);
+    }
+
+    if (dockMenuBtn) {
+        dockMenuBtn.addEventListener('click', openMobileMenu);
+    }
+
+    document.querySelectorAll('.mobile-dock-tab[data-dock-route]').forEach(tab => {
+        tab.addEventListener('click', () => {
+            const route = tab.getAttribute('data-dock-route');
+            if (route) {
+                window.location.hash = route;
+                closeMobileMenu();
+            }
+        });
+    });
 
     if (closeBtn) {
         closeBtn.addEventListener('click', closeMobileMenu);
