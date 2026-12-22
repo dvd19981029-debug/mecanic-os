@@ -10,7 +10,7 @@ import {
     getModernoFacturaLlamaHTML,
     getEleganteEjecutivoHTML,
     getCompactoOrdenHTML
-} from './print_templates.js?v=3';
+} from './print_templates.js?v=4';
 
 export function getBudgetFullHtml(budgetId) {
     const db = getDatabase();

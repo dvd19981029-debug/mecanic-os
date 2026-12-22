@@ -15,7 +15,7 @@ import {
     getBackendUrl,
     safe
 } from '../../utils.js?v=71';
-import { calculateBudgetTotals } from '../presupuestos.js?v=170';
+import { calculateBudgetTotals } from '../presupuestos.js?v=171';
 
 export function missingContributorFields(c) {
     c = c || {};

@@ -22,8 +22,8 @@ import {
     saveDteLogToFirestore,
     showDteErrorModal
 } from '../../utils.js?v=71';
-import { calculateBudgetTotals } from '../presupuestos.js?v=170';
-import { missingContributorFields } from './dte_documents.js?v=11';
+import { calculateBudgetTotals } from '../presupuestos.js?v=171';
+import { missingContributorFields } from './dte_documents.js?v=12';
 
 export function renderInvoicingWorkspace(container, presId) {
     const db = getDatabase();

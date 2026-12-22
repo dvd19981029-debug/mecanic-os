@@ -15,7 +15,7 @@ import {
     sanitizeBackendUrl,
     getBackendUrl
 } from '../../utils.js?v=94';
-import { getBudgetFullHtml, buildBudgetPdfName } from './pdf_export.js?v=5';
+import { getBudgetFullHtml, buildBudgetPdfName } from './pdf_export.js?v=6';
 
 /**
  * Modal para enviar por correo VARIOS presupuestos (del mismo cliente) en un solo correo.

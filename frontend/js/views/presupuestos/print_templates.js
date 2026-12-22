@@ -525,9 +525,21 @@ export function getClasicoMecanicOSHTML(ws, budget, client, vehicle, products, l
         <div class="bottom-section">
             <div class="auth-box">
                 <div class="auth-title">Trabajos Autorizados Por:</div>
-                <div style="font-weight: 500; font-size: 0.85rem; color: #334155; margin-top: 15px;">
-                    ${budget.Nombre}
+                ${safe(budget.ClienteFirmaImg ? `
+                <div style="margin-top: 8px;">
+                    <img src="${budget.ClienteFirmaImg}" alt="Firma digital del cliente" style="max-height: 62px; max-width: 210px; display: block; object-fit: contain;">
                 </div>
+                <div style="font-weight: 600; font-size: 0.82rem; color: #1e293b; margin-top: 4px;">
+                    ${escapeHtml(budget.ClienteFirmaNombre || budget.Nombre || '')}
+                </div>
+                <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px;">
+                    Aprobado digitalmente${budget.ClienteFirmaFecha ? ' · ' + new Date(budget.ClienteFirmaFecha).toLocaleString('es-SV') : ''}
+                </div>
+                ` : `
+                <div style="font-weight: 500; font-size: 0.85rem; color: #334155; margin-top: 15px;">
+                    ${escapeHtml(budget.Nombre || '')}
+                </div>
+                `)}
                 <div class="auth-line"></div>
             </div>
             
@@ -1147,8 +1159,14 @@ export function getModernoFacturaLlamaHTML(ws, budget, client, vehicle, products
                             <div style="margin-top:5px;">N° Documento:</div>
                         </div>
                         <div>
-                            <strong>Nombre Recibe:</strong>
-                            <div class="sig-line"></div>
+                            <strong>Nombre Recibe / Autoriza:</strong>
+                            ${safe(budget.ClienteFirmaImg ? `
+                            <div style="margin-top: 4px;">
+                                <img src="${budget.ClienteFirmaImg}" alt="Firma digital del cliente" style="max-height: 44px; max-width: 170px; display: block; object-fit: contain;">
+                                <div style="font-size: 9px; font-weight: 700; color: #1e293b;">${escapeHtml(budget.ClienteFirmaNombre || budget.Nombre || '')}</div>
+                                <div style="font-size: 8px; color: #64748b;">Firma digital${budget.ClienteFirmaFecha ? ' · ' + new Date(budget.ClienteFirmaFecha).toLocaleDateString('es-SV') : ''}</div>
+                            </div>
+                            ` : `<div class="sig-line"></div>`)}
                             <div style="margin-top:5px;">N° Documento:</div>
                         </div>
                     </div>
@@ -2236,8 +2254,10 @@ export function getCompactoOrdenHTML(ws, budget, client, vehicle, products, labo
                 <div class="sig-name">${advisor.Nombre_Completo}</div>
             </div>
             <div class="signature-box">
+                ${safe(budget.ClienteFirmaImg ? `<img src="${budget.ClienteFirmaImg}" alt="Firma digital del cliente" style="max-height: 54px; max-width: 180px; display: block; margin: 0 auto 4px; object-fit: contain;">` : '')}
                 <div class="sig-title">Firma Cliente</div>
-                <div class="sig-name">${client.Nombre}</div>
+                <div class="sig-name">${escapeHtml(budget.ClienteFirmaNombre || client.Nombre || '')}</div>
+                ${safe(budget.ClienteFirmaImg && budget.ClienteFirmaFecha ? `<div style="font-size: 0.68rem; color: #64748b; margin-top: 2px;">Firma digital · ${new Date(budget.ClienteFirmaFecha).toLocaleDateString('es-SV')}</div>` : '')}
             </div>
         </div>
         

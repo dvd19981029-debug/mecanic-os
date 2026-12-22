@@ -7,15 +7,15 @@ import {
     showToast,
     escapeHtml
 } from '../utils.js?v=94';
-import { renderBudgetEditor } from './presupuestos/editor.js?v=6';
-import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
-import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
+import { renderBudgetEditor } from './presupuestos/editor.js?v=7';
+import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=6';
+import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=6';
 import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=4';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
-export { renderBudgetEditor } from './presupuestos/editor.js?v=6';
-export { getBudgetFullHtml, exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
-export { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
+export { renderBudgetEditor } from './presupuestos/editor.js?v=7';
+export { getBudgetFullHtml, exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=6';
+export { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=6';
 
 export function renderPresupuestos(container, queryParams) {
     const db = getDatabase();
@@ -449,6 +449,12 @@ export function renderPresupuestos(container, queryParams) {
             const budgetId = cell.getAttribute('data-id');
             const live = await fetchPublicOrderStatus(token);
             if (!live || !document.body.contains(cell)) return;
+            const bRef = db.presupuestos.find(b => b['ID Presupuesto'] === budgetId);
+            if (bRef && live.clientSignature && live.clientDecision && live.clientDecision !== 'pending' && live.clientDecision !== 'declined') {
+                bRef.ClienteFirmaImg = live.clientSignature;
+                bRef.ClienteFirmaNombre = live.clientSignatureName || bRef.ClienteFirmaNombre || '';
+                bRef.ClienteFirmaFecha = live.clientDecidedAt || bRef.ClienteFirmaFecha || '';
+            }
             const dec = live.clientDecision || 'pending';
             let pillHtml = '';
             if (dec === 'approved') {
@@ -508,6 +514,11 @@ export function renderPresupuestos(container, queryParams) {
 
         const decision = payload?.clientDecision || 'pending';
         const isSigned = decision !== 'pending';
+        if (isSigned && decision !== 'declined' && payload?.clientSignature) {
+            budgetObj.ClienteFirmaImg = payload.clientSignature;
+            budgetObj.ClienteFirmaNombre = payload.clientSignatureName || budgetObj.ClienteFirmaNombre || '';
+            budgetObj.ClienteFirmaFecha = payload.clientDecidedAt || budgetObj.ClienteFirmaFecha || '';
+        }
         const decisionLabel = decision === 'approved'
             ? 'Aprobado y firmado por el cliente'
             : (decision === 'partial' ? 'Aprobado parcialmente por el cliente' : (decision === 'declined' ? 'Pospuesto por el cliente' : 'Pendiente de respuesta del cliente'));
@@ -598,6 +609,9 @@ export function renderPresupuestos(container, queryParams) {
                 budgetObj.AprobadoPorCliente = true;
                 budgetObj.ClienteFirmaNombre = payload.clientSignatureName || '';
                 budgetObj.ClienteFirmaFecha = payload.clientDecidedAt || new Date().toISOString();
+                if (payload.clientSignature) {
+                    budgetObj.ClienteFirmaImg = payload.clientSignature;
+                }
                 saveDatabase(db);
                 showToast(`Presupuesto ${budgetObj['ID Presupuesto']} aprobado y enviado a taller.`, 'success');
                 closeModal();
