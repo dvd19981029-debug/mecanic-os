@@ -337,7 +337,7 @@ export function initUserSwitcher() {
                     </div>
                     <div class="form-group">
                         <label>Contraseña de Acceso</label>
-                        <input type="password" id="switcher-user-password" required placeholder="Ingresa tu contraseña" style="padding: 0.6rem; width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 4px;">
+                        <input type="password" id="switcher-user-password" required placeholder="Ingresa tu contraseña" style="padding: 0.65rem 0.85rem; width: 100%; box-sizing: border-box; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 12px;">
                     </div>
                     <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem;">
                         <button type="button" class="btn btn-secondary" id="btn-cancel-user-switch" style="padding: 0.5rem 1rem;">Cancelar</button>

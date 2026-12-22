@@ -2467,6 +2467,194 @@ body,
     background: rgba(40, 85, 214, 0.08);
 }
 
+/* ====================================================
+   MODERN WEB GUIDANCE POLISH (WEB-WIDE CLAYMORPHISM)
+   ==================================================== */
+:root {
+    color-scheme: light;
+    accent-color: #2855d6;
+    scrollbar-color: #9aa7bd #e4e8f0;
+}
+
+::selection {
+    background-color: #dbe6fd;
+    color: #182132;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #2855d6;
+    outline-offset: 2px;
+}
+
+:where(h1, h2, h3) {
+    text-wrap: balance;
+}
+
+.glass-card,
+.modal-content,
+.kanban-card,
+.stat-card,
+.action-card,
+.btn {
+    corner-shape: squircle;
+}
+
+/* Claymorphism Tabs (Responsive Horizontal Scroll + Shape Indicator) */
+.saas-tabs-container,
+.config-tabs,
+.tabs-header {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    padding: 0.4rem;
+    border-radius: 18px;
+    border-bottom: none;
+    background: #e4e8f0;
+    box-shadow:
+        inset 0 4px 8px rgba(132, 145, 170, 0.24),
+        inset 0 -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+.saas-tab-btn,
+.tab-btn {
+    scroll-snap-align: start;
+    flex: none;
+    border-radius: 13px;
+    border: none;
+    padding: 0.55rem 1rem;
+    color: #465266;
+    font-weight: 700;
+    position: relative;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.saas-tab-btn.active,
+.tab-btn.active,
+.saas-tab-btn[aria-selected="true"],
+.tab-btn[aria-selected="true"] {
+    background: #2855d6;
+    color: #ffffff;
+    border-bottom: none;
+    box-shadow:
+        0 8px 16px -6px rgba(40, 85, 214, 0.44),
+        inset 0 3px 5px rgba(255, 255, 255, 0.32);
+}
+
+/* Responsive Tables with Sticky Headers */
+.table-container {
+    overflow: auto;
+    max-inline-size: 100%;
+    scrollbar-gutter: stable;
+    border-radius: 18px;
+    background: #e6eaf2;
+    padding: 0.5rem;
+    box-shadow:
+        inset 0 4px 8px rgba(132, 145, 170, 0.22),
+        inset 0 -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+.table-container table {
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #ffffff;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.table-container table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+}
+
+/* Badges & File Input Button */
+.badge-tag {
+    border-radius: 999px;
+    font-weight: 700;
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.7);
+}
+
+.badge-primary { background: #e6edfc; color: #1d40a8; }
+.badge-success { background: #e4f4eb; color: #115e30; }
+.badge-warning { background: #faefd9; color: #9a4708; }
+.badge-danger  { background: #f9e8ea; color: #a61e2e; }
+
+input[type="file"]::file-selector-button {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    padding: 0.45rem 0.9rem;
+    margin-inline-end: 0.75rem;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: #ffffff;
+    color: #182132;
+    box-shadow:
+        0 4px 8px -4px rgba(24, 33, 50, 0.18),
+        inset 0 2px 4px rgba(255, 255, 255, 0.95);
+    cursor: pointer;
+}
+
+/* Native validity styling only after user interaction */
+.view-container input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):user-invalid,
+.view-container select:user-invalid,
+.view-container textarea:user-invalid {
+    border-color: #be2b3c;
+    background-color: #f9e8ea;
+}
+
+.view-container textarea {
+    resize: vertical;
+}
+
+/* Stat & Action Cards across secondary modules */
+.stat-icon {
+    border-radius: 16px;
+    background: #e6edfc;
+    color: #2855d6;
+    box-shadow:
+        0 8px 16px -8px rgba(24, 33, 50, 0.2),
+        inset 0 3px 6px rgba(255, 255, 255, 0.8),
+        inset 0 -3px 6px rgba(24, 33, 50, 0.12);
+}
+
+.action-card {
+    background: #faf9f6;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 22px;
+    box-shadow:
+        0 12px 24px -12px rgba(24, 33, 50, 0.16),
+        inset 0 5px 9px rgba(255, 255, 255, 0.95),
+        inset 0 -6px 10px rgba(154, 165, 188, 0.22);
+    color: #182132;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html,
+    .landing-clay,
+    .view-container {
+        scroll-behavior: auto;
+    }
+
+    .btn:hover:not(:disabled),
+    .sidebar .menu-item:hover,
+    .action-card:hover {
+        transform: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .glass-card,
+    .btn,
+    .modal-content,
+    .kanban-card,
+    .mobile-bottom-dock,
+    .sidebar {
+        border: 2px solid CanvasText;
+        box-shadow: none;
+    }
+}
+
 /* Mobile Floating Bottom Dock (hidden on desktop) */
 .mobile-bottom-dock {
     display: none;

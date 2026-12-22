@@ -907,7 +907,7 @@ export function renderPagoSuscripcionSaaS(container, queryParams) {
                             <div class="form-group" style="margin:0.25rem 0 0.5rem 0;">
                                 <label style="font-size:0.75rem; color:var(--text-muted);">¿Tienes un cupón de descuento?</label>
                                 <div style="display:flex; gap:0.4rem; margin-top:0.25rem;">
-                                    <input type="text" id="checkout-coupon" value="${ws.cupon_usado || ''}" placeholder="CUPÓN" style="padding:0.4rem 0.6rem; text-transform:uppercase; font-size:0.8rem; background:rgba(0,0,0,0.1); border:1px solid var(--border-color); color:#fff; border-radius:4px; flex:1;">
+                                    <input type="text" id="checkout-coupon" value="${ws.cupon_usado || ''}" placeholder="CUPÓN" style="padding:0.45rem 0.7rem; text-transform:uppercase; font-size:0.82rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:10px; flex:1;">
                                     <button type="button" id="btn-checkout-coupon" class="btn btn-secondary" style="padding:0.4rem 0.8rem; font-size:0.8rem;">Aplicar</button>
                                 </div>
                                 <div id="checkout-coupon-msg" style="font-size:0.75rem; margin-top:0.25rem;"></div>

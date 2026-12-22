@@ -4,7 +4,7 @@ export {
     renderPagoSuscripcionSaaS,
     renderSuccessState,
     renderPagoSuscripcionWompiCallback
-} from './saas/registro_pagos.js?v=2';
+} from './saas/registro_pagos.js?v=3';
 
 export {
     renderAdminSolicitudes
@@ -13,4 +13,4 @@ export {
 export {
     renderTerminosSaaS,
     initUserSwitcher
-} from './saas/terminos_switcher.js?v=1';
+} from './saas/terminos_switcher.js?v=2';

@@ -12,33 +12,33 @@ import { html } from '../utils.js?v=69';
 
 export function renderTerminosPublicos(container) {
     container.innerHTML = html`
-        <div style="min-height: 100vh; background: var(--bg-base); color: var(--text-primary); padding: 2.5rem 1rem; overflow-y: auto;">
-            <div style="max-width: 950px; margin: 0 auto; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 2.5rem 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.45);">
+        <div style="min-height: 100dvh; background: linear-gradient(165deg, #f4f1ea 0%, #eef1f6 52%, #e9edf4 100%); color: var(--text-primary); padding: 2.5rem 1rem; overflow-y: auto;">
+            <div class="glass-card" style="max-width: 950px; margin: 0 auto; border-radius: 30px; padding: clamp(1.5rem, 4vw, 2.5rem);">
                 
                 <!-- HEADER CON TABS Y RETORNO -->
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <div style="width: 46px; height: 46px; background: rgba(99, 102, 241, 0.15); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.4rem;">
-                            <i class="fa-solid fa-scale-balanced"></i>
+                        <div style="width: 48px; height: 48px; background: #e6edfc; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.35rem; box-shadow: inset 0 3px 6px rgba(255,255,255,0.8), 0 8px 16px -8px rgba(40,85,214,0.28);">
+                            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
                         </div>
                         <div>
-                            <h1 style="font-family:'Outfit', sans-serif; font-size: 1.6rem; font-weight: 800; color: #fff; margin: 0;">Centro Legal y Normativo</h1>
+                            <h1 style="font-family:'Outfit', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">Centro Legal y Normativo</h1>
                             <span style="color: var(--text-secondary); font-size: 0.82rem;">Mecanic OS • Forbidden Soluciones S.A. de C.V. • El Salvador</span>
                         </div>
                     </div>
 
-                    <a href="#landing" class="btn btn-secondary" style="font-size: 0.85rem; font-weight: 600; padding: 0.55rem 1.3rem; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color);">
-                        <i class="fa-solid fa-arrow-left"></i> Volver a la Web
+                    <a href="#landing" class="btn btn-secondary" style="font-size: 0.85rem; font-weight: 700; padding: 0.55rem 1.3rem; border-radius: 999px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem;">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a la Web
                     </a>
                 </div>
 
                 <!-- SELECTOR DE PESTAÑAS LEGALES -->
-                <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); padding: 0.4rem; border-radius: 10px; border: 1px solid var(--border-color);">
-                    <button id="legal-tab-terms" class="btn btn-primary" style="flex: 1; padding: 0.65rem 1rem; font-size: 0.88rem; font-weight: 700; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
-                        <i class="fa-solid fa-file-contract"></i> 1. Términos, Licenciamiento y Exoneración de Responsabilidad
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: #e4e8f0; padding: 0.45rem; border-radius: 18px; box-shadow: inset 0 4px 8px rgba(132,145,170,0.24), inset 0 -3px 6px rgba(255,255,255,0.85); flex-wrap: wrap;">
+                    <button id="legal-tab-terms" type="button" class="btn btn-primary" style="flex: 1; padding: 0.65rem 1rem; font-size: 0.88rem; font-weight: 700; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
+                        <i class="fa-solid fa-file-contract" aria-hidden="true"></i> 1. Términos, Licenciamiento y Exoneración de Responsabilidad
                     </button>
-                    <button id="legal-tab-privacy" class="btn btn-secondary" style="flex: 1; padding: 0.65rem 1rem; font-size: 0.88rem; font-weight: 700; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; background: transparent; border: none; color: var(--text-secondary);">
-                        <i class="fa-solid fa-shield-halved"></i> 2. Política de Privacidad & Protección de Datos
+                    <button id="legal-tab-privacy" type="button" class="btn btn-secondary" style="flex: 1; padding: 0.65rem 1rem; font-size: 0.88rem; font-weight: 700; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; background: transparent; border: none; box-shadow: none; color: var(--text-secondary);">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 2. Política de Privacidad & Protección de Datos
                     </button>
                 </div>
 

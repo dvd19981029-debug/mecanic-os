@@ -30,8 +30,8 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=110';
-import { renderTerminosPublicos } from './views/terminos_publicos.js?v=4';
+} from './views/saas.js?v=111';
+import { renderTerminosPublicos } from './views/terminos_publicos.js?v=5';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
