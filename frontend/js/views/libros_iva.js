@@ -1,5 +1,5 @@
-import { getDatabase, getBudgetGrandTotal } from '../../app.js?v=99';
-import { html, safe, escapeHtml, showToast, downloadExcelReport } from '../utils.js?v=93';
+import { getDatabase, getBudgetGrandTotal } from '../../app.js?v=100';
+import { html, safe, escapeHtml, showToast, downloadExcelReport } from '../utils.js?v=94';
 
 let activeLibroTab = 'ventas';
 let currentMonth = new Date().toISOString().substring(0, 7); // YYYY-MM

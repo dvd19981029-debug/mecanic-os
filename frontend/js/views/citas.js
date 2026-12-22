@@ -6,15 +6,15 @@ import {
     getDatabase,
     saveDatabase,
     getWorkshopConfig
-} from '../../app.js?v=99';
+} from '../../app.js?v=100';
 import {
     showToast,
     escapeHtml
-} from '../utils.js?v=94';
+} from '../utils.js?v=95';
 import {
     DEFAULT_BOOKING_CONFIG,
     DEFAULT_BOOKING_SERVICES
-} from './cita_publica.js?v=2';
+} from './cita_publica.js?v=3';
 
 let _citasUnsub = null;
 

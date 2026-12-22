@@ -1,5 +1,5 @@
-import { saveDatabase, setActiveUser } from '../../app.js?v=99';
-import { showToast, html, safe, escapeHtml } from '../utils.js?v=71';
+import { saveDatabase, setActiveUser } from '../../app.js?v=100';
+import { showToast, html, safe, escapeHtml } from '../utils.js?v=72';
 
 const LANDING_CLAY_STYLES = `
     :where(html, body, #app, .app-container, .main-content, #view-container, main):has(.landing-clay) {

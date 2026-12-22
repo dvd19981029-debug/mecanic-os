@@ -2,33 +2,33 @@ import {
     getDatabase,
     getActiveUser,
     getBudgetGrandTotal
-} from '../../app.js?v=99';
-import { safe } from '../utils.js?v=71';
-import { exportBudgetPDF } from './presupuestos.js?v=175';
-import { renderInvoicingWorkspace } from './facturador/workspace.js?v=16';
+} from '../../app.js?v=100';
+import { safe } from '../utils.js?v=72';
+import { exportBudgetPDF } from './presupuestos.js?v=176';
+import { renderInvoicingWorkspace } from './facturador/workspace.js?v=17';
 import {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=16';
+} from './facturador/dte_documents.js?v=17';
 import {
     openInvalidatedBudgetsModal,
     reemitBudget,
     queryDteStatusMH,
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=16';
+} from './facturador/dte_actions.js?v=17';
 
-export { renderInvoicingWorkspace } from './facturador/workspace.js?v=16';
+export { renderInvoicingWorkspace } from './facturador/workspace.js?v=17';
 export {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=16';
+} from './facturador/dte_documents.js?v=17';
 export {
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=16';
+} from './facturador/dte_actions.js?v=17';
 
 // Expose functions globally for other views (like clientes_vehiculos)
 if (typeof window !== 'undefined') {
@@ -310,17 +310,13 @@ export function renderIssuedTab(container) {
 
         const dropdown = document.createElement('div');
         dropdown.id = 'global-dte-dropdown';
-        dropdown.className = 'dte-actions-dropdown';
+        dropdown.className = 'dte-actions-dropdown clay-select-menu';
         dropdown.style.display = 'flex';
         dropdown.style.position = 'fixed';
-        dropdown.style.zIndex = '99999';
-        dropdown.style.background = '#1e293b';
-        dropdown.style.border = '1px solid #334155';
-        dropdown.style.borderRadius = '6px';
-        dropdown.style.boxShadow = '0 10px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.5)';
-        dropdown.style.minWidth = '160px';
+        dropdown.style.zIndex = '200000';
+        dropdown.style.minWidth = '195px';
         dropdown.style.flexDirection = 'column';
-        dropdown.style.padding = '0.35rem 0';
+        dropdown.style.padding = '0.4rem';
         
         dropdown.innerHTML = itemsHtml;
         document.body.appendChild(dropdown);

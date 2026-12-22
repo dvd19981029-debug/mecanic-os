@@ -1,15 +1,15 @@
 import {
     saveDatabase
-} from '../../../app.js?v=99';
+} from '../../../app.js?v=100';
 import {
     showToast,
     escapeHtml
-} from '../../utils.js?v=71';
+} from '../../utils.js?v=72';
 import {
     showPurchaseDetailModal,
     showEditPurchaseModal,
     annulPurchase
-} from './compras.js?v=10';
+} from './compras.js?v=11';
 
 export function renderCxpTab(parent, ctx) {
     const { db, refresh } = ctx;

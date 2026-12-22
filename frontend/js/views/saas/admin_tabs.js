@@ -1,5 +1,5 @@
-import { safe } from '../../../app.js?v=99';
-import { showToast, escapeHtml } from '../../utils.js?v=94';
+import { safe } from '../../../app.js?v=100';
+import { showToast, escapeHtml } from '../../utils.js?v=95';
 
 export function renderRequestsTab(ctx = {}) {
     const { solicitudes = [] } = ctx;

@@ -1,10 +1,10 @@
 import {
     saveDatabase
-} from '../../../app.js?v=99';
+} from '../../../app.js?v=100';
 import {
     showToast,
     escapeHtml
-} from '../../utils.js?v=71';
+} from '../../utils.js?v=72';
 
 export function renderEgresosTab(parent, ctx) {
     const { db, isAdmin, refresh } = ctx;

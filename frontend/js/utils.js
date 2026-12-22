@@ -521,14 +521,63 @@ export function makeSelectSearchable(selectId, placeholderText) {
     // Insert container after original select
     originalSelect.parentNode.insertBefore(container, originalSelect.nextSibling);
 
+    function positionSearchableDropdown() {
+        if (dropdown.style.display === 'none') return;
+        const rect = input.getBoundingClientRect();
+        const margin = 12;
+        const gap = 6;
+        const width = Math.min(Math.max(rect.width, 220), window.innerWidth - margin * 2);
+        let left = rect.left;
+        if (left + width > window.innerWidth - margin) {
+            left = Math.max(margin, window.innerWidth - margin - width);
+        }
+        const spaceBelow = window.innerHeight - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+        const maxH = Math.max(120, Math.min(280, (openUp ? spaceAbove : spaceBelow) - gap));
+
+        dropdown.style.position = 'fixed';
+        dropdown.style.zIndex = '200000';
+        dropdown.style.width = `${width}px`;
+        dropdown.style.left = `${left}px`;
+        dropdown.style.right = 'auto';
+        dropdown.style.maxHeight = `${maxH}px`;
+        const dh = Math.min(dropdown.offsetHeight || maxH, maxH);
+        dropdown.style.top = openUp
+            ? `${Math.max(margin, rect.top - gap - dh)}px`
+            : `${Math.min(window.innerHeight - margin - 40, rect.bottom + gap)}px`;
+    }
+
+    function onWindowScrollOrResize(e) {
+        if (e && e.target && (e.target === dropdown || dropdown.contains(e.target))) return;
+        if (!document.body.contains(container)) {
+            closeDropdown();
+            return;
+        }
+        positionSearchableDropdown();
+    }
+
     function openDropdown() {
+        if (dropdown.parentNode !== document.body) {
+            document.body.appendChild(dropdown);
+        }
         dropdown.style.display = 'flex';
         container.classList.add('is-open');
+        positionSearchableDropdown();
+        window.addEventListener('scroll', onWindowScrollOrResize, true);
+        window.addEventListener('resize', onWindowScrollOrResize);
     }
 
     function closeDropdown() {
         dropdown.style.display = 'none';
         container.classList.remove('is-open');
+        if (dropdown.parentNode === document.body && document.body.contains(container)) {
+            container.appendChild(dropdown);
+        } else if (dropdown.parentNode === document.body) {
+            dropdown.remove();
+        }
+        window.removeEventListener('scroll', onWindowScrollOrResize, true);
+        window.removeEventListener('resize', onWindowScrollOrResize);
     }
 
     // Helper to render matching options
@@ -622,7 +671,7 @@ export function makeSelectSearchable(selectId, placeholderText) {
 
     // Close when clicking outside
     document.addEventListener('click', (e) => {
-        if (!container.contains(e.target)) {
+        if (!container.contains(e.target) && !dropdown.contains(e.target)) {
             closeDropdown();
             // Restore correct value text if invalid
             const curIdx = originalSelect.selectedIndex;

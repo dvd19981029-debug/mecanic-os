@@ -3,7 +3,7 @@
  * Ruta pública sin login: #cita?w=<workshopId>
  */
 
-import { escapeHtml } from '../utils.js?v=94';
+import { escapeHtml } from '../utils.js?v=95';
 
 export const DEFAULT_BOOKING_SERVICES = [
     'Cambio de aceite y filtros',

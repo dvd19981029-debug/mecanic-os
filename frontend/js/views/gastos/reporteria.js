@@ -1,11 +1,11 @@
 import {
     getWorkshopConfig
-} from '../../../app.js?v=99';
+} from '../../../app.js?v=100';
 import {
     showToast,
     escapeHtml,
     downloadExcelReport
-} from '../../utils.js?v=71';
+} from '../../utils.js?v=72';
 
 export function renderReporteriaTab(parent, ctx) {
     const { db } = ctx;

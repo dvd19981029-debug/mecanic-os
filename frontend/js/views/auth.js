@@ -18,7 +18,7 @@ import {
     getValidEconomicActivityCode,
     calculateElSalvadorPeriodPayroll,
     performUnifiedLogin
-} from '../../app.js?v=99';
+} from '../../app.js?v=100';
 import {
     showToast,
     escapeHtml,
@@ -30,7 +30,7 @@ import {
     downloadExcelReport,
     html,
     safe
-} from '../utils.js?v=71';
+} from '../utils.js?v=72';
 
 const AUTH_CLAY_STYLES = `
     :where(html, body, #app, .app-container, .main-content, #view-container, main):has(.auth-clay) {

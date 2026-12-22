@@ -3,9 +3,9 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../app.js?v=99';
+} from '../../app.js?v=100';
 
-import { html, safe, escapeHtml, showToast, makeSelectSearchable } from '../utils.js?v=71';
+import { html, safe, escapeHtml, showToast, makeSelectSearchable } from '../utils.js?v=72';
 import {
     createPhotoUploader,
     renderPhotoGalleryHtml,

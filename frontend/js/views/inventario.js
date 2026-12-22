@@ -17,7 +17,7 @@ import {
     getGirosOptionsHtml,
     getValidEconomicActivityCode,
     calculateElSalvadorPeriodPayroll
-} from '../../app.js?v=99';
+} from '../../app.js?v=100';
 import {
     showToast,
     escapeHtml,
@@ -32,7 +32,7 @@ import {
     getNombreProducto,
     safe,
     html
-} from '../utils.js?v=94';
+} from '../utils.js?v=95';
 
 let activeInventarioTab = 'catalogo';
 

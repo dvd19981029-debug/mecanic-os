@@ -2,8 +2,8 @@
  * Mecanic OS - Configuración: Catálogo de Marcas y Modelos
  */
 
-import { saveDatabase } from '../../../app.js?v=99';
-import { showToast, html, safe, escapeHtml } from '../../utils.js?v=71';
+import { saveDatabase } from '../../../app.js?v=100';
+import { showToast, html, safe, escapeHtml } from '../../utils.js?v=72';
 
 export function renderMarcasModelosConfig(container, db) {
     db.marcas_vehiculos = db.marcas_vehiculos || [];

@@ -8,7 +8,7 @@
  * - Estándares de Privacidad y Manejo de Datos (ARCO-POL)
  */
 
-import { html } from '../utils.js?v=71';
+import { html } from '../utils.js?v=72';
 
 export function renderTerminosPublicos(container) {
     container.innerHTML = html`

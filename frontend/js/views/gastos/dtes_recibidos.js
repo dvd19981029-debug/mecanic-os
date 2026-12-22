@@ -2,11 +2,11 @@ import {
     getDatabase,
     saveDatabase,
     getActiveUser
-} from '../../../app.js?v=99';
+} from '../../../app.js?v=100';
 import {
     showToast,
     escapeHtml
-} from '../../utils.js?v=71';
+} from '../../utils.js?v=72';
 
 export function renderDtesRecibidosTab(parent, ctx = {}) {
     const workshopUid = localStorage.getItem('mecanic_os_workshop_uid');
@@ -269,7 +269,7 @@ export function openApplyDteModal(dte, ctx = {}) {
                                                             <i class="fa-solid fa-chevron-down" style="position:absolute; right:0.65rem; top:50%; transform:translateY(-50%); font-size:0.75rem; color:var(--text-muted); pointer-events:none;"></i>
                                                         </div>
 
-                                                        <div class="dte-prod-dropdown" style="display:none; position:fixed; background:#1e293b; border:1px solid rgba(255,255,255,0.2); border-radius:6px; box-shadow:0 12px 35px rgba(0,0,0,0.85); z-index:999999; padding:0.35rem; max-height:220px; overflow-y:auto;">
+                                                        <div class="dte-prod-dropdown" style="display:none; position:fixed; background:#faf9f6; border:1.5px solid rgba(40,85,214,0.35); border-radius:18px; box-shadow:0 20px 44px -10px rgba(24,33,50,0.28), inset 0 3px 6px rgba(255,255,255,0.95); z-index:999999; padding:0.45rem; max-height:240px; overflow-y:auto;">
                                                             <div class="dte-prod-results" style="display:flex; flex-direction:column; gap:2px;"></div>
                                                         </div>
                                                     </div>
@@ -319,9 +319,9 @@ export function openApplyDteModal(dte, ctx = {}) {
 
             // 1. Special Option: Create New
             const createDiv = document.createElement('div');
-            createDiv.style.cssText = `padding:0.5rem 0.65rem; cursor:pointer; font-size:0.8rem; font-weight:600; color:#a78bfa; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:0.4rem; border-radius:4px; transition:background 0.15s;`;
+            createDiv.style.cssText = `padding:0.55rem 0.7rem; cursor:pointer; font-size:0.82rem; font-weight:700; color:#2855d6; border-bottom:1px solid rgba(154,165,188,0.22); display:flex; align-items:center; gap:0.4rem; border-radius:11px; transition:background 0.15s;`;
             createDiv.innerHTML = `<i class="fa-solid fa-plus-circle"></i> + Crear como nuevo producto`;
-            createDiv.addEventListener('mouseover', () => createDiv.style.background = 'rgba(167, 139, 250, 0.18)');
+            createDiv.addEventListener('mouseover', () => createDiv.style.background = '#edf2ff');
             createDiv.addEventListener('mouseout', () => createDiv.style.background = 'transparent');
             createDiv.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -335,9 +335,9 @@ export function openApplyDteModal(dte, ctx = {}) {
 
             // 2. Special Option: Ignore
             const ignoreDiv = document.createElement('div');
-            ignoreDiv.style.cssText = `padding:0.5rem 0.65rem; cursor:pointer; font-size:0.8rem; font-weight:600; color:var(--text-muted, #94a3b8); border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:0.4rem; border-radius:4px; transition:background 0.15s;`;
+            ignoreDiv.style.cssText = `padding:0.55rem 0.7rem; cursor:pointer; font-size:0.82rem; font-weight:600; color:#5a667a; border-bottom:1px solid rgba(154,165,188,0.22); display:flex; align-items:center; gap:0.4rem; border-radius:11px; transition:background 0.15s;`;
             ignoreDiv.innerHTML = `<i class="fa-solid fa-ban"></i> Ignorar / No inventariar`;
-            ignoreDiv.addEventListener('mouseover', () => ignoreDiv.style.background = 'rgba(255,255,255,0.06)');
+            ignoreDiv.addEventListener('mouseover', () => ignoreDiv.style.background = '#eef1f7');
             ignoreDiv.addEventListener('mouseout', () => ignoreDiv.style.background = 'transparent');
             ignoreDiv.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -367,9 +367,9 @@ export function openApplyDteModal(dte, ctx = {}) {
             filteredProds.forEach(p => {
                 const isSelected = hiddenInput.value === p['ID_ Producto'];
                 const div = document.createElement('div');
-                div.style.cssText = `padding:0.45rem 0.65rem; cursor:pointer; font-size:0.8rem; border-radius:4px; display:flex; justify-content:space-between; align-items:center; background:${isSelected ? 'rgba(167, 139, 250, 0.2)' : 'transparent'}; transition:background 0.15s; margin-top:1px;`;
-                div.addEventListener('mouseover', () => div.style.background = isSelected ? 'rgba(167, 139, 250, 0.25)' : 'rgba(255,255,255,0.06)');
-                div.addEventListener('mouseout', () => div.style.background = isSelected ? 'rgba(167, 139, 250, 0.2)' : 'transparent');
+                div.style.cssText = `padding:0.5rem 0.7rem; cursor:pointer; font-size:0.82rem; border-radius:11px; color:#182132; display:flex; justify-content:space-between; align-items:center; background:${isSelected ? '#e3ebff' : 'transparent'}; transition:background 0.15s; margin-top:2px;`;
+                div.addEventListener('mouseover', () => div.style.background = isSelected ? '#dbe5ff' : '#edf2ff');
+                div.addEventListener('mouseout', () => div.style.background = isSelected ? '#e3ebff' : 'transparent');
 
                 const pCost = parseFloat((p['Precio Compra'] !== undefined && p['Precio Compra'] !== null && p['Precio Compra'] !== '') ? p['Precio Compra'] : (p['Precio Costo'] || p.Costo || 0));
                 div.innerHTML = `
@@ -400,17 +400,38 @@ export function openApplyDteModal(dte, ctx = {}) {
             document.querySelectorAll('.dte-prod-dropdown').forEach(d => {
                 if (d !== dropdown) d.style.display = 'none';
             });
-            
+
+            if (dropdown.parentNode !== document.body) {
+                document.body.appendChild(dropdown);
+            }
+
             const rect = searchInput.getBoundingClientRect();
+            const margin = 12;
+            const gap = 6;
+            const width = Math.min(Math.max(rect.width, 320), window.innerWidth - margin * 2);
+            let left = rect.left;
+            if (left + width > window.innerWidth - margin) {
+                left = Math.max(margin, window.innerWidth - margin - width);
+            }
+            const spaceBelow = window.innerHeight - rect.bottom - margin;
+            const spaceAbove = rect.top - margin;
+            const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+            const maxH = Math.max(120, Math.min(240, (openUp ? spaceAbove : spaceBelow) - gap));
+
             dropdown.style.position = 'fixed';
-            dropdown.style.top = (rect.bottom + 4) + 'px';
-            dropdown.style.left = rect.left + 'px';
-            dropdown.style.width = Math.max(rect.width, 320) + 'px';
+            dropdown.style.width = `${width}px`;
+            dropdown.style.left = `${left}px`;
+            dropdown.style.maxHeight = `${maxH}px`;
             dropdown.style.display = 'block';
 
             const curVal = searchInput.value;
             const isPlaceholder = curVal.includes('-- Seleccionar') || curVal.startsWith('+') || curVal.startsWith('Ignorar');
             renderDteProdResults(isPlaceholder ? '' : curVal);
+
+            const actualH = Math.min(dropdown.offsetHeight || maxH, maxH);
+            dropdown.style.top = openUp
+                ? `${Math.max(margin, rect.top - gap - actualH)}px`
+                : `${Math.min(window.innerHeight - margin - 40, rect.bottom + gap)}px`;
         };
 
         searchInput.addEventListener('click', (e) => {

@@ -14,7 +14,7 @@ import {
     downloadExcelReport,
     html,
     safe
-} from './js/utils.js?v=71';
+} from './js/utils.js?v=72';
 
 import {
     calculateElSalvadorPeriodPayroll,
@@ -33,7 +33,7 @@ import {
     getGirosOptionsHtml,
     getValidEconomicActivityCode,
     maybeShowNewFeatureAnnouncement
-} from './js/ui.js?v=97';
+} from './js/ui.js?v=98';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;

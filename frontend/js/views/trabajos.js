@@ -3,13 +3,13 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../app.js?v=99';
+} from '../../app.js?v=100';
 import {
     showToast,
     escapeHtml,
     matchesMultiFieldSearch
-} from '../utils.js?v=71';
-import { exportBudgetPDF } from './presupuestos.js?v=175';
+} from '../utils.js?v=72';
+import { exportBudgetPDF } from './presupuestos.js?v=176';
 
 export function renderTrabajosTaller(container) {
     const db = getDatabase();
