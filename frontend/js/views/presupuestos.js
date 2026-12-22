@@ -10,7 +10,7 @@ import {
 import { renderBudgetEditor } from './presupuestos/editor.js?v=6';
 import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
 import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
-import { publishPublicOrderSnapshot } from './seguimiento_publico.js?v=2';
+import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=2';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
 export { renderBudgetEditor } from './presupuestos/editor.js?v=6';
@@ -67,6 +67,7 @@ export function renderPresupuestos(container, queryParams) {
                             <th>N° Equipo</th>
                             <th>Total (Con IVA)</th>
                             <th>Estado</th>
+                            <th>Aprob. Cliente</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -227,7 +228,7 @@ export function renderPresupuestos(container, queryParams) {
         });
 
         if (filtered.length === 0) {
-            rowsContainer.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Sin resultados</td></tr>';
+            rowsContainer.innerHTML = '<tr><td colspan="11" style="text-align: center; color: var(--text-muted);">Sin resultados</td></tr>';
             return;
         }
 
@@ -252,6 +253,12 @@ export function renderPresupuestos(container, queryParams) {
             const numEquipo = vehicle.N_Equipo || 'N/A';
             const grandTotal = getBudgetGrandTotal(p, db);
 
+            const initialClientApprovalHtml = p.AprobadoPorCliente
+                ? `<button type="button" class="btn-client-approval-pill" data-id="${escapeHtml(p['ID Presupuesto'])}" style="border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem; padding:0.22rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; background:#e6f7ef; color:#0f7a53; white-space:nowrap;" title="Ver firma del cliente"><i class="fa-solid fa-circle-check"></i> Aprobado</button>`
+                : (p.PublicToken
+                    ? `<button type="button" class="btn-client-approval-pill" data-id="${escapeHtml(p['ID Presupuesto'])}" style="border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem; padding:0.22rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; background:#eef1f7; color:#6b778d; white-space:nowrap;" title="Ver estado del enlace enviado"><i class="fa-regular fa-clock"></i> Pendiente</button>`
+                    : `<span style="color:var(--text-muted); font-size:0.8rem;">—</span>`);
+
             const tr = document.createElement('tr');
             tr.innerHTML = html`
                 <td class="sel-col" style="display: ${selectionMode ? '' : 'none'};"><input type="checkbox" class="sel-budget-cb" data-id="${escapeHtml(p['ID Presupuesto'])}"></td>
@@ -263,6 +270,7 @@ export function renderPresupuestos(container, queryParams) {
                 <td><strong style="color:var(--cyan); font-family:monospace;">${escapeHtml(numEquipo)}</strong></td>
                 <td><strong>$ ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
                 <td>${safe(statusBadge)}</td>
+                <td class="client-approval-cell" data-token="${escapeHtml(p.PublicToken || '')}" data-id="${escapeHtml(p['ID Presupuesto'])}">${safe(initialClientApprovalHtml)}</td>
                 <td>
                     <div style="display: flex; gap: 0.3rem;">
                         <a href="#presupuestos?id=${escapeHtml(p['ID Presupuesto'])}" class="btn btn-secondary" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;">${safe(actionText)}</a>
@@ -303,31 +311,75 @@ export function renderPresupuestos(container, queryParams) {
         });
 
         // Bind public client link & digital approval modal
-        rowsContainer.querySelectorAll('.btn-share-client-link').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.preventDefault();
-                const id = btn.getAttribute('data-id');
-                const budgetObj = db.presupuestos.find(b => b['ID Presupuesto'] === id);
-                if (!budgetObj) return;
+        async function triggerClientLinkModal(id, triggerBtn) {
+            const budgetObj = db.presupuestos.find(b => b['ID Presupuesto'] === id);
+            if (!budgetObj) return;
 
-                const prevHtml = btn.innerHTML;
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando...';
-                try {
-                    const hadToken = !!budgetObj.PublicToken;
-                    const res = await publishPublicOrderSnapshot(budgetObj, db);
-                    if (!hadToken) {
-                        saveDatabase(db);
-                    }
-                    openClientPortalModal(budgetObj, res);
-                } catch (err) {
-                    console.error('Error publicando enlace de cliente:', err);
-                    showToast(err.message || 'No se pudo generar el enlace público.', 'error');
-                } finally {
-                    btn.disabled = false;
-                    btn.innerHTML = prevHtml;
+            const prevHtml = triggerBtn ? triggerBtn.innerHTML : '';
+            if (triggerBtn) {
+                triggerBtn.disabled = true;
+                triggerBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ...';
+            }
+            try {
+                const hadToken = !!budgetObj.PublicToken;
+                const res = await publishPublicOrderSnapshot(budgetObj, db);
+                if (!hadToken) {
+                    saveDatabase(db);
+                    populateBudgetsList(searchInput.value || '');
                 }
+                openClientPortalModal(budgetObj, res);
+            } catch (err) {
+                console.error('Error publicando enlace de cliente:', err);
+                showToast(err.message || 'No se pudo generar el enlace público.', 'error');
+            } finally {
+                if (triggerBtn && document.body.contains(triggerBtn)) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.innerHTML = prevHtml;
+                }
+            }
+        }
+
+        rowsContainer.querySelectorAll('.btn-share-client-link').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                triggerClientLinkModal(btn.getAttribute('data-id'), btn);
             });
+        });
+
+        rowsContainer.querySelectorAll('.btn-client-approval-pill').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                triggerClientLinkModal(btn.getAttribute('data-id'), btn);
+            });
+        });
+
+        // Live-hydrate client approval column for rows that have a PublicToken
+        const tokenCells = Array.from(rowsContainer.querySelectorAll('.client-approval-cell[data-token]'))
+            .filter(cell => cell.getAttribute('data-token'));
+        tokenCells.forEach(async (cell) => {
+            const token = cell.getAttribute('data-token');
+            const budgetId = cell.getAttribute('data-id');
+            const live = await fetchPublicOrderStatus(token);
+            if (!live || !document.body.contains(cell)) return;
+            const dec = live.clientDecision || 'pending';
+            let pillHtml = '';
+            if (dec === 'approved') {
+                pillHtml = `<button type="button" class="btn-client-approval-pill" data-id="${escapeHtml(budgetId)}" style="border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem; padding:0.22rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; background:#e6f7ef; color:#0f7a53; white-space:nowrap;" title="Firmado por ${escapeHtml(live.clientSignatureName || 'cliente')} — clic para ver firma"><i class="fa-solid fa-circle-check"></i> Aprobado</button>`;
+            } else if (dec === 'partial') {
+                pillHtml = `<button type="button" class="btn-client-approval-pill" data-id="${escapeHtml(budgetId)}" style="border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem; padding:0.22rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; background:#fef3c7; color:#b45309; white-space:nowrap;" title="Aprobación parcial por ${escapeHtml(live.clientSignatureName || 'cliente')} — clic para ver detalle"><i class="fa-solid fa-circle-check"></i> Parcial</button>`;
+            } else if (dec === 'declined') {
+                pillHtml = `<button type="button" class="btn-client-approval-pill" data-id="${escapeHtml(budgetId)}" style="border:none; cursor:pointer; display:inline-flex; align-items:center; gap:0.28rem; padding:0.22rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700; background:#fee2e2; color:#b91c1c; white-space:nowrap;" title="Pospuesto por el cliente — clic para ver detalle"><i class="fa-solid fa-circle-xmark"></i> Pospuesto</button>`;
+            } else {
+                return;
+            }
+            cell.innerHTML = pillHtml;
+            const newBtn = cell.querySelector('.btn-client-approval-pill');
+            if (newBtn) {
+                newBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    triggerClientLinkModal(budgetId, newBtn);
+                });
+            }
         });
 
         // Bind approve buttons
@@ -372,8 +424,17 @@ export function renderPresupuestos(container, queryParams) {
             ? 'Aprobado y firmado por el cliente'
             : (decision === 'partial' ? 'Aprobado parcialmente por el cliente' : (decision === 'declined' ? 'Pospuesto por el cliente' : 'Pendiente de respuesta del cliente'));
 
-        const declinedCount = Array.isArray(payload?.declinedItemKeys) ? payload.declinedItemKeys.length : 0;
-        const approvedCount = Array.isArray(payload?.approvedItemKeys) ? payload.approvedItemKeys.length : 0;
+        const declinedKeys = Array.isArray(payload?.declinedItemKeys) ? payload.declinedItemKeys : [];
+        const approvedKeys = Array.isArray(payload?.approvedItemKeys) ? payload.approvedItemKeys : [];
+        const declinedCount = declinedKeys.length;
+        const approvedCount = approvedKeys.length;
+        const declinedSet = new Set(declinedKeys);
+        const declinedItemNames = (Array.isArray(payload?.items) ? payload.items : [])
+            .filter(it => declinedSet.has(it.key))
+            .map(it => it.descripcion);
+        const declinedListHtml = declinedItemNames.length > 0
+            ? `<div style="margin-top:0.45rem; padding:0.5rem 0.65rem; border-radius:10px; background:rgba(255,255,255,0.65); font-size:0.8rem; color:#92400e;"><strong>Ítems pospuestos por el cliente:</strong><ul style="margin:0.25rem 0 0 1.1rem; padding:0;">${declinedItemNames.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul></div>`
+            : '';
 
         const statusBlock = isSigned
             ? `
@@ -382,6 +443,7 @@ export function renderPresupuestos(container, queryParams) {
                     ${payload.clientSignatureName ? `<div style="font-size:0.84rem;">Firmado por: <strong>${escapeHtml(payload.clientSignatureName)}</strong></div>` : ''}
                     ${payload.clientDecidedAt ? `<div style="font-size:0.78rem; opacity:0.85;">Fecha: ${new Date(payload.clientDecidedAt).toLocaleString('es-SV')}</div>` : ''}
                     ${decision !== 'declined' ? `<div style="font-size:0.84rem; margin-top:0.25rem;">Ítems aprobados: <strong>${approvedCount}</strong>${declinedCount > 0 ? ` · Pospuestos: <strong>${declinedCount}</strong>` : ''} · Total aprobado: <strong>$${Number(payload.approvedTotal || 0).toFixed(2)}</strong></div>` : ''}
+                    ${declinedListHtml}
                     ${payload.clientComments ? `<div style="font-size:0.84rem; margin-top:0.25rem;">Nota del cliente: "${escapeHtml(payload.clientComments)}"</div>` : ''}
                     ${payload.clientSignature ? `<img src="${payload.clientSignature}" alt="Firma del cliente" style="margin-top:0.6rem; max-height:90px; background:#fff; border-radius:10px; padding:0.35rem; border:1px solid rgba(0,0,0,0.08);">` : ''}
                     ${decision !== 'declined' && parseInt(budgetObj.Estado || 1, 10) === 1
