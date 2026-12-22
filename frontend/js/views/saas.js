@@ -4,7 +4,7 @@ export {
     renderPagoSuscripcionSaaS,
     renderSuccessState,
     renderPagoSuscripcionWompiCallback
-} from './saas/registro_pagos.js?v=1';
+} from './saas/registro_pagos.js?v=2';
 
 export {
     renderAdminSolicitudes

@@ -30,7 +30,7 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=108';
+} from './views/saas.js?v=109';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=4';
 import {
     renderLockScreen,

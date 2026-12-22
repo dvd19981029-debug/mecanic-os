@@ -10,6 +10,346 @@ import {
     getBackendUrl
 } from '../../utils.js?v=92';
 
+const REGISTRO_CLAY_STYLES = `
+    :where(html, body, #app, .app-container, .main-content, #view-container, main):has(.registro-clay) {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #eef1f6 !important;
+        max-inline-size: none !important;
+    }
+
+    .registro-clay {
+        --clay-canvas: #eef1f6;
+        --clay-canvas-warm: #f4f1ea;
+        --clay-surface: #faf9f6;
+        --clay-surface-pure: #ffffff;
+        --clay-well: #e4e8f0;
+        --clay-ink: #182132;
+        --clay-ink-soft: #465266;
+        --clay-ink-muted: #5a667a;
+        --clay-border: rgba(255, 255, 255, 0.88);
+        --clay-line: rgba(24, 33, 50, 0.08);
+        --clay-cobalt: #2855d6;
+        --clay-cobalt-soft: #e6edfc;
+        --clay-cobalt-ink: #1d40a8;
+        --clay-emerald: #15803d;
+        --clay-emerald-soft: #e4f4eb;
+        --clay-rose: #be2b3c;
+        --clay-rose-soft: #f9e8ea;
+
+        --clay-shadow-sm:
+            0 10px 20px -10px rgba(24, 33, 50, 0.16),
+            0 4px 8px -4px rgba(24, 33, 50, 0.08),
+            inset 0 4px 8px rgba(255, 255, 255, 0.92),
+            inset 0 -5px 10px rgba(154, 165, 188, 0.24);
+        --clay-shadow-md:
+            0 20px 36px -14px rgba(24, 33, 50, 0.16),
+            0 8px 16px -6px rgba(24, 33, 50, 0.08),
+            inset 0 7px 12px rgba(255, 255, 255, 0.95),
+            inset 0 -9px 16px rgba(152, 163, 186, 0.26);
+        --clay-shadow-well:
+            inset 0 5px 10px rgba(132, 145, 170, 0.26),
+            inset 0 -4px 8px rgba(255, 255, 255, 0.88);
+
+        color-scheme: light;
+        min-block-size: 100dvh;
+        overflow-y: auto;
+        overflow-x: clip;
+        background: linear-gradient(165deg, var(--clay-canvas-warm) 0%, var(--clay-canvas) 52%, #e9edf4 100%);
+        color: var(--clay-ink);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+        padding-block: 1.25rem 3.5rem;
+        padding-inline: 1rem;
+    }
+
+    @supports (background: linear-gradient(in oklab, white, black)) {
+        .registro-clay {
+            background: linear-gradient(165deg in oklab, var(--clay-canvas-warm) 0%, var(--clay-canvas) 52%, #e9edf4 100%);
+        }
+    }
+
+    .registro-clay .reg-shell {
+        inline-size: min(100%, 820px);
+        margin-inline: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .registro-clay .reg-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding-block: 0.65rem;
+        padding-inline: 1.1rem;
+        background: rgba(250, 249, 246, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        border-radius: 999px;
+        box-shadow: var(--clay-shadow-sm);
+    }
+
+    .registro-clay .reg-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--clay-ink);
+        text-decoration: none;
+    }
+
+    .registro-clay .reg-brand-mark {
+        inline-size: 36px;
+        block-size: 36px;
+        border-radius: 12px;
+        corner-shape: squircle;
+        display: grid;
+        place-items: center;
+        background: var(--clay-cobalt);
+        color: #ffffff;
+        font-size: 1rem;
+        box-shadow:
+            0 8px 14px -6px rgba(40, 85, 214, 0.45),
+            inset 0 4px 6px rgba(255, 255, 255, 0.34),
+            inset 0 -4px 7px rgba(17, 36, 108, 0.42);
+    }
+
+    .registro-clay .reg-card {
+        background: var(--clay-surface);
+        border: 1px solid var(--clay-border);
+        border-radius: 32px;
+        corner-shape: squircle;
+        box-shadow: var(--clay-shadow-md);
+        padding: clamp(1.5rem, 4vw, 2.75rem);
+    }
+
+    .registro-clay .reg-head {
+        margin-block-end: 2rem;
+        padding-block-end: 1.35rem;
+        border-block-end: 1px solid var(--clay-line);
+    }
+
+    .registro-clay .reg-head h1 {
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--clay-ink);
+        margin: 0 0 0.4rem 0;
+        text-wrap: balance;
+    }
+
+    .registro-clay .reg-head p {
+        color: var(--clay-ink-soft);
+        font-size: 0.94rem;
+        margin: 0;
+        text-wrap: pretty;
+    }
+
+    .registro-clay .reg-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.75rem;
+    }
+
+    .registro-clay .reg-fieldset {
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 24px;
+        corner-shape: squircle;
+        background: rgba(255, 255, 255, 0.55);
+        box-shadow: var(--clay-shadow-sm);
+        padding: clamp(1.15rem, 2.5vw, 1.6rem);
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .registro-clay .reg-legend {
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--clay-cobalt-ink);
+        padding: 0.3rem 0.9rem;
+        border-radius: 999px;
+        background: var(--clay-cobalt-soft);
+        box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.8), inset 0 -2px 4px rgba(40, 85, 214, 0.14);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .registro-clay .reg-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .registro-clay .reg-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .registro-clay .reg-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.38rem;
+        min-inline-size: 0;
+    }
+
+    .registro-clay .reg-field label {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--clay-ink);
+    }
+
+    .registro-clay .reg-field :where(input, select) {
+        font: inherit;
+        font-size: max(1rem, 1em);
+        min-block-size: 48px;
+        inline-size: 100%;
+        box-sizing: border-box;
+        padding-block: 0.65rem;
+        padding-inline: 0.95rem;
+        border-radius: 16px;
+        corner-shape: squircle;
+        background: var(--clay-well);
+        color: var(--clay-ink);
+        border: 1px solid rgba(24, 33, 50, 0.12);
+        box-shadow: var(--clay-shadow-well);
+        transition: box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .registro-clay .reg-field input::placeholder {
+        color: var(--clay-ink-muted);
+    }
+
+    .registro-clay .reg-field :where(input, select):focus-visible {
+        outline: 3px solid var(--clay-cobalt);
+        outline-offset: 2px;
+        background: var(--clay-surface-pure);
+    }
+
+    .registro-clay .reg-field :where(input, select):user-invalid {
+        border-color: var(--clay-rose);
+        background: var(--clay-rose-soft);
+    }
+
+    .registro-clay .reg-field input[type="file"] {
+        padding-block: 0.55rem;
+        cursor: pointer;
+    }
+
+    .registro-clay .reg-logo-preview-box {
+        display: none;
+        margin-block-start: 0.5rem;
+        text-align: center;
+        padding: 1rem;
+        border-radius: 18px;
+        background: var(--clay-well);
+        box-shadow: var(--clay-shadow-well);
+    }
+
+    .registro-clay .reg-logo-preview-box img {
+        max-block-size: 85px;
+        max-inline-size: 200px;
+        object-fit: contain;
+        border-radius: 12px;
+        padding: 8px;
+        background: #ffffff;
+        box-shadow: var(--clay-shadow-sm);
+    }
+
+    .registro-clay .reg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        min-block-size: 46px;
+        padding-block: 0.75rem;
+        padding-inline: 1.4rem;
+        border-radius: 18px;
+        corner-shape: squircle;
+        border: 1px solid transparent;
+        font-family: 'Outfit', system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .registro-clay .reg-btn:focus-visible {
+        outline: 3px solid var(--clay-cobalt);
+        outline-offset: 3px;
+    }
+
+    .registro-clay .reg-btn-back {
+        min-block-size: 40px;
+        padding-block: 0.45rem;
+        padding-inline: 1rem;
+        border-radius: 999px;
+        font-size: 0.875rem;
+        background: var(--clay-surface-pure);
+        color: var(--clay-ink);
+        border-color: var(--clay-border);
+        box-shadow: var(--clay-shadow-sm);
+    }
+
+    .registro-clay .reg-btn-back:hover {
+        transform: translateY(-2px);
+    }
+
+    .registro-clay .reg-btn-submit {
+        min-block-size: 54px;
+        inline-size: 100%;
+        font-size: 1.05rem;
+        background: var(--clay-cobalt);
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.28);
+        box-shadow:
+            0 14px 26px -8px rgba(40, 85, 214, 0.44),
+            0 4px 10px -4px rgba(24, 33, 50, 0.2),
+            inset 0 5px 9px rgba(255, 255, 255, 0.32),
+            inset 0 -6px 11px rgba(17, 36, 108, 0.45);
+    }
+
+    .registro-clay .reg-btn-submit:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--clay-cobalt) 92%, white);
+        transform: translateY(-2px);
+    }
+
+    .registro-clay .reg-btn-submit:active:not(:disabled) {
+        transform: translateY(1px) scale(0.99);
+    }
+
+    .registro-clay .reg-btn-submit:disabled {
+        opacity: 0.7;
+        cursor: wait;
+    }
+
+    @media (max-width: 680px) {
+        .registro-clay .reg-grid-2,
+        .registro-clay .reg-grid-3 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .registro-clay .reg-card,
+        .registro-clay .reg-fieldset,
+        .registro-clay .reg-btn,
+        .registro-clay .reg-field :where(input, select) {
+            border: 2px solid CanvasText;
+            box-shadow: none;
+        }
+    }
+`;
+
 export async function renderRegistroSaaS(container) {
     const db = getDatabase();
     const plans = await dataService.saas.getPlans();
@@ -17,168 +357,196 @@ export async function renderRegistroSaaS(container) {
     window.saasSelectedLogoBase64 = ''; // Reset selected logo
 
     container.innerHTML = html`
-        <div style="max-width:750px; margin:3rem auto; padding:2.5rem; background: var(--bg-sidebar); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem; border-bottom:1px solid var(--border-color); padding-bottom:1.25rem;">
-                <div>
-                    <h2 style="font-family:'Outfit', sans-serif; font-size:1.85rem; font-weight:800; color:var(--text-primary);"><i class="fa-solid fa-gears" style="color:var(--primary); margin-right:0.5rem;"></i>Registrar Nuevo Taller</h2>
-                    <p style="color:var(--text-secondary); font-size:0.85rem; margin-top:0.25rem;">Completa los datos comerciales y de facturación (FacturaLlama) para tu cuenta</p>
+        <div class="registro-clay">
+            <style>${safe(REGISTRO_CLAY_STYLES)}</style>
+
+            <div class="reg-shell">
+                <header class="reg-top-bar">
+                    <a href="#landing" class="reg-brand">
+                        <span class="reg-brand-mark" aria-hidden="true">
+                            <i class="fa-solid fa-gears"></i>
+                        </span>
+                        <span>Mecanic<span style="color: var(--clay-cobalt);">OS</span></span>
+                    </a>
+                    <a href="#landing" class="reg-btn reg-btn-back">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver
+                    </a>
+                </header>
+
+                <div class="reg-card">
+                    <div class="reg-head">
+                        <h1>Registrar Nuevo Taller</h1>
+                        <p>Completa los datos comerciales y de facturación (FacturaLlama) para tu cuenta</p>
+                    </div>
+
+                    <form id="saas-register-form" class="reg-form">
+                        <!-- 1. DATOS GENERALES -->
+                        <fieldset class="reg-fieldset">
+                            <legend class="reg-legend">Datos Generales</legend>
+
+                            <div class="reg-field">
+                                <label for="reg-taller-nombre">Nombre o Razón Social</label>
+                                <input type="text" id="reg-taller-nombre" name="nombre" autocomplete="organization" required placeholder="Ej: Taller Automotriz San José S.A. de C.V.">
+                            </div>
+
+                            <div class="reg-field">
+                                <label for="reg-taller-nombre-comercial">Nombre Comercial</label>
+                                <input type="text" id="reg-taller-nombre-comercial" name="nombre_comercial" required placeholder="Ej: Taller San José">
+                            </div>
+
+                            <div class="reg-grid-2">
+                                <div class="reg-field">
+                                    <label for="reg-taller-correo">Correo Electrónico</label>
+                                    <input type="email" id="reg-taller-correo" name="correo" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required placeholder="contacto@taller.com">
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-telefono">Teléfono de Contacto</label>
+                                    <input type="tel" id="reg-taller-telefono" name="telefono" autocomplete="tel" required placeholder="2222-2222">
+                                </div>
+                            </div>
+
+                            <div class="reg-grid-3">
+                                <div class="reg-field">
+                                    <label for="reg-taller-tipo-persona">Tipo de Persona</label>
+                                    <select id="reg-taller-tipo-persona" name="tipo_persona">
+                                        <option value="Natural">Natural</option>
+                                        <option value="Jurídica" selected>Jurídica</option>
+                                    </select>
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-clasificacion">Clasificación Tributaria</label>
+                                    <select id="reg-taller-clasificacion" name="clasificacion">
+                                        <option value="Otros" selected>Otros</option>
+                                        <option value="Pequeño contribuyente">Pequeño contribuyente</option>
+                                        <option value="Mediano contribuyente">Mediano contribuyente</option>
+                                        <option value="Gran contribuyente">Gran contribuyente</option>
+                                    </select>
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-sujeto-excluido">¿Es sujeto excluido?</label>
+                                    <select id="reg-taller-sujeto-excluido" name="sujeto_excluido">
+                                        <option value="No" selected>No</option>
+                                        <option value="Sí">Sí</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <!-- 2. DATOS FISCALES -->
+                        <fieldset class="reg-fieldset">
+                            <legend class="reg-legend">Datos Fiscales</legend>
+
+                            <div class="reg-grid-2">
+                                <div class="reg-field">
+                                    <label for="reg-taller-tipo-doc">Tipo de Documento</label>
+                                    <select id="reg-taller-tipo-doc" name="tipo_documento">
+                                        <option value="NIT" selected>NIT (Empresa/Persona)</option>
+                                        <option value="DUI">DUI (Persona Natural)</option>
+                                        <option value="Pasaporte">Pasaporte</option>
+                                        <option value="Carnet de Extranjería">Carnet de Extranjería</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-num-doc">Número de Documento</label>
+                                    <input type="text" id="reg-taller-num-doc" name="num_documento" autocorrect="off" spellcheck="false" required placeholder="0614-111111-101-1">
+                                </div>
+                            </div>
+
+                            <div class="reg-grid-2">
+                                <div class="reg-field">
+                                    <label for="reg-taller-nrc">NRC (Registro Contribuyente)</label>
+                                    <input type="text" id="reg-taller-nrc" name="nrc" autocorrect="off" spellcheck="false" required placeholder="123456-7">
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-giro">Giro / Actividad Económica</label>
+                                    <select id="reg-taller-giro" name="giro" required>
+                                        ${safe(getGirosOptionsHtml())}
+                                    </select>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <!-- 3. DIRECCIÓN -->
+                        <fieldset class="reg-fieldset">
+                            <legend class="reg-legend">Dirección</legend>
+
+                            <div class="reg-grid-3">
+                                <div class="reg-field">
+                                    <label for="reg-taller-pais">País</label>
+                                    <select id="reg-taller-pais" name="pais">
+                                        <option value="El Salvador" selected>El Salvador</option>
+                                    </select>
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-departamento">Departamento</label>
+                                    <select id="reg-taller-departamento" name="departamento">
+                                        <option value="Ahuachapán">Ahuachapán</option>
+                                        <option value="Cabañas">Cabañas</option>
+                                        <option value="Chalatenango">Chalatenango</option>
+                                        <option value="Cuscatlán">Cuscatlán</option>
+                                        <option value="La Libertad" selected>La Libertad</option>
+                                        <option value="La Paz">La Paz</option>
+                                        <option value="La Unión">La Unión</option>
+                                        <option value="Morazán">Morazán</option>
+                                        <option value="San Miguel">San Miguel</option>
+                                        <option value="San Salvador">San Salvador</option>
+                                        <option value="San Vicente">San Vicente</option>
+                                        <option value="Santa Ana">Santa Ana</option>
+                                        <option value="Sonsonate">Sonsonate</option>
+                                        <option value="Usulután">Usulután</option>
+                                    </select>
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-taller-municipio">Municipio</label>
+                                    <select id="reg-taller-municipio" name="municipio">
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="reg-field">
+                                <label for="reg-taller-direccion">Dirección Comercial Detallada</label>
+                                <input type="text" id="reg-taller-direccion" name="direccion" autocomplete="street-address" required placeholder="Carr. Sonsonate, col. Cuyagualo #16">
+                            </div>
+                        </fieldset>
+
+                        <!-- 4. LOGOTIPO -->
+                        <fieldset class="reg-fieldset">
+                            <legend class="reg-legend">Logotipo del Taller (Para Documentos)</legend>
+
+                            <div class="reg-field">
+                                <label for="reg-taller-logo">Subir Logotipo (Formatos recomendados: PNG, JPG)</label>
+                                <input type="file" id="reg-taller-logo" name="logo" accept="image/*">
+                            </div>
+
+                            <div id="reg-logo-preview-container" class="reg-logo-preview-box">
+                                <span style="display:block; font-size:0.8rem; color:var(--clay-ink-soft); margin-block-end:0.5rem; font-weight:600;">Vista Previa del Logotipo:</span>
+                                <img id="reg-logo-preview" alt="Vista previa del logotipo" />
+                            </div>
+                        </fieldset>
+
+                        <!-- 5. CUENTA DE ACCESO -->
+                        <fieldset class="reg-fieldset">
+                            <legend class="reg-legend">Cuenta del Administrador</legend>
+
+                            <div class="reg-grid-2">
+                                <div class="reg-field">
+                                    <label for="reg-prop-nombre">Nombre Completo del Administrador</label>
+                                    <input type="text" id="reg-prop-nombre" name="propietario" autocomplete="name" required placeholder="Tu Nombre y Apellido">
+                                </div>
+                                <div class="reg-field">
+                                    <label for="reg-prop-pass">Contraseña de Acceso</label>
+                                    <input type="password" id="reg-prop-pass" name="password" autocomplete="new-password" required minlength="4" placeholder="Mínimo 4 caracteres">
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <button type="submit" class="reg-btn reg-btn-submit">
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Registrar Taller y Activar
+                        </button>
+                    </form>
                 </div>
-                <a href="#landing" style="color:var(--text-secondary); text-decoration:none; font-size:0.85rem; font-weight:600;"><i class="fa-solid fa-arrow-left"></i> Volver</a>
             </div>
-            
-            <form id="saas-register-form" style="display:flex; flex-direction:column; gap:1.5rem;">
-                <!-- 1. DATOS GENERALES -->
-                <div>
-                    <h3 style="font-size:1.1rem; color:var(--primary); border-left:3px solid var(--primary); padding-left:0.5rem; margin-bottom:1rem; font-weight:700;">Datos Generales</h3>
-                    <div class="form-group" style="margin-bottom:1rem;">
-                        <label>Nombre o Razón Social</label>
-                        <input type="text" id="reg-taller-nombre" required placeholder="Ej: Taller Automotriz San José S.A. de C.V." style="padding:0.6rem;">
-                    </div>
-                    <div class="form-group" style="margin-bottom:1rem;">
-                        <label>Nombre Comercial</label>
-                        <input type="text" id="reg-taller-nombre-comercial" required placeholder="Ej: Taller San José" style="padding:0.6rem;">
-                    </div>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1rem;">
-                        <div class="form-group">
-                            <label>Correo Electrónico</label>
-                            <input type="email" id="reg-taller-correo" required placeholder="contacto@taller.com" style="padding:0.6rem;">
-                        </div>
-                        <div class="form-group">
-                            <label>Teléfono de Contacto</label>
-                            <input type="text" id="reg-taller-telefono" required placeholder="2222-2222" style="padding:0.6rem;">
-                        </div>
-                    </div>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem;">
-                        <div class="form-group">
-                            <label>Tipo de Persona</label>
-                            <select id="reg-taller-tipo-persona" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="Natural">Natural</option>
-                                <option value="Jurídica" selected>Jurídica</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Clasificación Tributaria</label>
-                            <select id="reg-taller-clasificacion" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="Otros" selected>Otros</option>
-                                <option value="Pequeño contribuyente">Pequeño contribuyente</option>
-                                <option value="Mediano contribuyente">Mediano contribuyente</option>
-                                <option value="Gran contribuyente">Gran contribuyente</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>¿Es sujeto excluido?</label>
-                            <select id="reg-taller-sujeto-excluido" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="No" selected>No</option>
-                                <option value="Sí">Sí</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2. DATOS FISCALES -->
-                <div style="border-top:1px solid var(--border-color); padding-top:1.25rem;">
-                    <h3 style="font-size:1.1rem; color:var(--primary); border-left:3px solid var(--primary); padding-left:0.5rem; margin-bottom:1rem; font-weight:700;">Datos Fiscales</h3>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1rem;">
-                        <div class="form-group">
-                            <label>Tipo de Documento</label>
-                            <select id="reg-taller-tipo-doc" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="NIT" selected>NIT (Empresa/Persona)</option>
-                                <option value="DUI">DUI (Persona Natural)</option>
-                                <option value="Pasaporte">Pasaporte</option>
-                                <option value="Carnet de Extranjería">Carnet de Extranjería</option>
-                                <option value="Otro">Otro</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Número de Documento</label>
-                            <input type="text" id="reg-taller-num-doc" required placeholder="0614-111111-101-1" style="padding:0.6rem;">
-                        </div>
-                    </div>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
-                        <div class="form-group">
-                            <label>NRC (Registro Contribuyente)</label>
-                            <input type="text" id="reg-taller-nrc" required placeholder="123456-7" style="padding:0.6rem;">
-                        </div>
-                        <div class="form-group">
-                            <label>Giro / Actividad Económica</label>
-                            <select id="reg-taller-giro" required style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px; width: 100%;">
-                                ${safe(getGirosOptionsHtml())}
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. DIRECCIÓN -->
-                <div style="border-top:1px solid var(--border-color); padding-top:1.25rem;">
-                    <h3 style="font-size:1.1rem; color:var(--primary); border-left:3px solid var(--primary); padding-left:0.5rem; margin-bottom:1rem; font-weight:700;">Dirección</h3>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem; margin-bottom:1rem;">
-                        <div class="form-group">
-                            <label>País</label>
-                            <select id="reg-taller-pais" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="El Salvador" selected>El Salvador</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Departamento</label>
-                            <select id="reg-taller-departamento" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                                <option value="Ahuachapán">Ahuachapán</option>
-                                <option value="Cabañas">Cabañas</option>
-                                <option value="Chalatenango">Chalatenango</option>
-                                <option value="Cuscatlán">Cuscatlán</option>
-                                <option value="La Libertad" selected>La Libertad</option>
-                                <option value="La Paz">La Paz</option>
-                                <option value="La Unión">La Unión</option>
-                                <option value="Morazán">Morazán</option>
-                                <option value="San Miguel">San Miguel</option>
-                                <option value="San Salvador">San Salvador</option>
-                                <option value="San Vicente">San Vicente</option>
-                                <option value="Santa Ana">Santa Ana</option>
-                                <option value="Sonsonate">Sonsonate</option>
-                                <option value="Usulután">Usulután</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Municipio</label>
-                            <select id="reg-taller-municipio" style="padding:0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; height: 38px;">
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Dirección Comercial Detallada</label>
-                        <input type="text" id="reg-taller-direccion" required placeholder="Carr. Sonsonate, col. Cuyagualo #16" style="padding:0.6rem;">
-                    </div>
-                </div>
-
-                <!-- 4. LOGOTIPO -->
-                <div style="border-top:1px solid var(--border-color); padding-top:1.25rem;">
-                    <h3 style="font-size:1.1rem; color:var(--primary); border-left:3px solid var(--primary); padding-left:0.5rem; margin-bottom:1rem; font-weight:700;">Logotipo del Taller (Para Documentos)</h3>
-                    <div class="form-group">
-                        <label>Subir Logotipo (Formatos recomendados: PNG, JPG)</label>
-                        <input type="file" id="reg-taller-logo" accept="image/*" style="padding:0.4rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; width:100%;">
-                    </div>
-                    <div id="reg-logo-preview-container" style="display:none; margin-top:1rem; text-align:center;">
-                        <span style="display:block; font-size:0.75rem; color:var(--text-secondary); margin-bottom:0.4rem;">Vista Previa del Logotipo:</span>
-                        <img id="reg-logo-preview" style="max-height:85px; max-width:200px; object-fit:contain; border:1px solid var(--border-color); border-radius:6px; padding:6px; background:#f8fafc;" />
-                    </div>
-                </div>
-
-                <!-- 5. CUENTA DE ACCESO -->
-                <div style="border-top:1px solid var(--border-color); padding-top:1.25rem;">
-                    <h3 style="font-size:1.1rem; color:var(--primary); border-left:3px solid var(--primary); padding-left:0.5rem; margin-bottom:1rem; font-weight:700;">Cuenta del Administrador</h3>
-                    <div class="form-row" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
-                        <div class="form-group">
-                            <label>Nombre Completo del Administrador</label>
-                            <input type="text" id="reg-prop-nombre" required placeholder="Tu Nombre y Apellido" style="padding:0.6rem;">
-                        </div>
-                        <div class="form-group">
-                            <label>Contraseña de Acceso</label>
-                            <input type="password" id="reg-prop-pass" required minlength="4" placeholder="Mínimo 4 caracteres" style="padding:0.6rem;">
-                        </div>
-                    </div>
-                </div>
-                
-                <button type="submit" class="btn btn-primary" style="margin-top:1rem; padding:0.9rem; font-size:1.05rem; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Registrar Taller y Activar</button>
-            </form>
         </div>
     `;
 
