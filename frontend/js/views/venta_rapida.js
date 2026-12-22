@@ -19,7 +19,7 @@ import {
     calculateElSalvadorPeriodPayroll,
     DEPARTAMENTOS_CODES,
     MUNICIPIOS_CODES
-} from '../../app.js?v=95';
+} from '../../app.js?v=96';
 import {
     showToast,
     escapeHtml,
@@ -33,7 +33,7 @@ import {
     showDteErrorModal,
     getNombreProducto
 } from '../utils.js?v=82';
-import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=173';
+import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=174';
 
 export function renderVentaRapida(container) {
     const db = getDatabase();

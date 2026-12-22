@@ -4,7 +4,7 @@ import {
     getActiveUser,
     getBudgetGrandTotal,
     setupMarcasModelosSelect
-} from '../../app.js?v=95';
+} from '../../app.js?v=96';
 import {
     showToast,
     escapeHtml,
@@ -12,7 +12,7 @@ import {
     safe,
     matchesMultiFieldSearch
 } from '../utils.js';
-import { exportBudgetPDF } from './presupuestos.js?v=171';
+import { exportBudgetPDF } from './presupuestos.js?v=172';
 
 
 

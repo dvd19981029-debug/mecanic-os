@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=95';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=96';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -398,4 +398,92 @@ export function getValidEconomicActivityCode(val) {
         return matched.code;
     }
     return '45201';
+}
+
+// Announcement modal: Portal del Cliente (15-day free trial)
+const FEATURE_ANNOUNCE_KEY = 'mecanic_os_announce_portal_cliente_v1';
+const FEATURE_ANNOUNCE_END_MS = new Date('2027-01-07T23:59:59-06:00').getTime();
+
+export function maybeShowNewFeatureAnnouncement() {
+    if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
+    if (Date.now() > FEATURE_ANNOUNCE_END_MS) return;
+    if (localStorage.getItem(FEATURE_ANNOUNCE_KEY) === '1') return;
+    if (document.getElementById('feature-announce-portal-modal')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'feature-announce-portal-modal';
+    modal.className = 'modal active';
+    modal.style.cssText = 'display:flex; z-index: 100000; padding: 1rem;';
+    modal.innerHTML = `
+        <div class="modal-content glass-card" style="max-width: 560px; width: 100%; padding: 1.5rem 1.45rem; border-radius: 26px; max-height: 92dvh; overflow-y: auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem; margin-bottom:0.85rem;">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <img src="assets/mecanic-os-icon.png" alt="Mecanic OS" style="width:46px; height:46px; border-radius:14px; object-fit:cover; box-shadow:0 8px 16px -6px rgba(40,85,214,0.4); flex-shrink:0;">
+                    <div>
+                        <span style="display:inline-block; padding:0.18rem 0.6rem; border-radius:999px; background:#e3ebff; color:#2855d6; font-size:0.68rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase;">Nueva Función · 15 Días Gratis</span>
+                        <h2 style="margin:0.25rem 0 0; font-size:1.22rem; line-height:1.2; color:#182132;">Portal del Cliente: Firma Digital y Rastreo en Vivo</h2>
+                    </div>
+                </div>
+                <button type="button" id="close-feature-announce-x" class="close-modal-btn" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <p style="margin:0 0 0.95rem; font-size:0.9rem; color:#4b5563; line-height:1.45;">
+                Ahora tus clientes pueden revisar el diagnóstico de su vehículo, <strong>aprobar y firmar presupuestos con el dedo</strong> desde su celular y ver el avance de su reparación en tiempo real, sin instalar nada ni crear contraseñas.
+            </p>
+
+            <div style="display:grid; gap:0.55rem; margin-bottom:1rem;">
+                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
+                    <i class="fa-brands fa-whatsapp" style="color:#16a34a; font-size:1.15rem; margin-top:0.1rem;"></i>
+                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
+                        <strong>Diagnóstico y presupuesto por WhatsApp:</strong> incluye el semáforo de 21 puntos, hallazgos, fotos y detalle de repuestos/mano de obra.
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
+                    <i class="fa-solid fa-pen-nib" style="color:#2855d6; font-size:1.05rem; margin-top:0.1rem;"></i>
+                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
+                        <strong>Aprobación y firma digital en PDF:</strong> el cliente marca qué trabajos autoriza, firma en pantalla y su firma sale automáticamente al imprimir o descargar el PDF.
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
+                    <i class="fa-solid fa-shield-halved" style="color:#0f7a53; font-size:1.05rem; margin-top:0.1rem;"></i>
+                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
+                        <strong>Rastreo en vivo y seguridad:</strong> el estado avanza solo con tu taller, protegido con los últimos 4 dígitos del teléfono del cliente y vigencia de 7 días.
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding:0.8rem 0.95rem; border-radius:16px; background:#ffffff; border:1.5px solid rgba(40,85,214,0.16); margin-bottom:1rem;">
+                <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2855d6; margin-bottom:0.45rem;">¿Cómo usarlo?</div>
+                <ol style="margin:0; padding-left:1.15rem; font-size:0.84rem; color:#334155; display:grid; gap:0.3rem; line-height:1.35;">
+                    <li>Entra a <strong>Presupuestos</strong> y haz clic en <strong>⋯ → Link Cliente</strong> en cualquier cotización.</li>
+                    <li>Toca <strong>Enviar por WhatsApp</strong> (el mensaje y el enlace ya van listos).</li>
+                    <li>Mira la columna <strong>Aprob. Cliente</strong>: cuando aparezca <strong>✓ Aprobado</strong>, haz clic para ver su firma y pasarlo a reparación.</li>
+                </ol>
+            </div>
+
+            <div style="padding:0.7rem 0.9rem; border-radius:14px; background:#e6f7ef; color:#0f7a53; font-size:0.84rem; font-weight:700; text-align:center; margin-bottom:1rem;">
+                <i class="fa-solid fa-gift"></i> ¡Pruébala totalmente gratis durante 15 días en todos tus presupuestos!
+            </div>
+
+            <div style="display:flex; gap:0.6rem; justify-content:flex-end; flex-wrap:wrap;">
+                <button type="button" id="btn-feature-announce-later" class="btn btn-secondary">Entendido</button>
+                <button type="button" id="btn-feature-announce-try" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Ir a Presupuestos y probarlo</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const dismiss = (goToBudgets) => {
+        try { localStorage.setItem(FEATURE_ANNOUNCE_KEY, '1'); } catch (_) {}
+        modal.remove();
+        if (goToBudgets) {
+            window.location.hash = 'presupuestos';
+        }
+    };
+
+    modal.querySelector('#close-feature-announce-x').addEventListener('click', () => dismiss(false));
+    modal.querySelector('#btn-feature-announce-later').addEventListener('click', () => dismiss(false));
+    modal.querySelector('#btn-feature-announce-try').addEventListener('click', () => dismiss(true));
+    modal.addEventListener('click', (e) => { if (e.target === modal) dismiss(false); });
 }
