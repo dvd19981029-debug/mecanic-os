@@ -33,7 +33,7 @@ import {
     showDteErrorModal,
     getNombreProducto
 } from '../utils.js?v=82';
-import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=167';
+import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=168';
 
 export function renderVentaRapida(container) {
     const db = getDatabase();

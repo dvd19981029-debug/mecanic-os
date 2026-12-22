@@ -4,31 +4,31 @@ import {
     getBudgetGrandTotal
 } from '../../app.js?v=95';
 import { safe } from '../utils.js?v=71';
-import { exportBudgetPDF } from './presupuestos.js?v=165';
-import { renderInvoicingWorkspace } from './facturador/workspace.js?v=6';
+import { exportBudgetPDF } from './presupuestos.js?v=166';
+import { renderInvoicingWorkspace } from './facturador/workspace.js?v=7';
 import {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=6';
+} from './facturador/dte_documents.js?v=7';
 import {
     openInvalidatedBudgetsModal,
     reemitBudget,
     queryDteStatusMH,
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=6';
+} from './facturador/dte_actions.js?v=7';
 
-export { renderInvoicingWorkspace } from './facturador/workspace.js?v=6';
+export { renderInvoicingWorkspace } from './facturador/workspace.js?v=7';
 export {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=6';
+} from './facturador/dte_documents.js?v=7';
 export {
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=6';
+} from './facturador/dte_actions.js?v=7';
 
 // Expose functions globally for other views (like clientes_vehiculos)
 if (typeof window !== 'undefined') {

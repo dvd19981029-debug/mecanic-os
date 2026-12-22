@@ -10,6 +10,7 @@ import {
 import { renderBudgetEditor } from './presupuestos/editor.js?v=6';
 import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
 import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
+import { publishPublicOrderSnapshot } from './seguimiento_publico.js?v=2';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
 export { renderBudgetEditor } from './presupuestos/editor.js?v=6';
@@ -268,6 +269,7 @@ export function renderPresupuestos(container, queryParams) {
                         <button class="btn btn-secondary btn-view-budget-pdf" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;" title="Ver el presupuesto"><i class="fa-regular fa-eye"></i> Ver</button>
                         <button class="btn btn-secondary btn-download-budget-pdf" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap;" title="Descargar el PDF"><i class="fa-solid fa-download"></i> Descargar</button>
                         <button class="btn btn-secondary btn-send-budget-email-row" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; color:#60a5fa;" title="Enviar presupuesto por correo electrónico al cliente"><i class="fa-regular fa-paper-plane"></i> Enviar por correo</button>
+                        <button class="btn btn-secondary btn-share-client-link" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; color:#0f7a53;" title="Generar enlace de aprobación digital y rastreo en vivo para el cliente"><i class="fa-brands fa-whatsapp"></i> Link Cliente</button>
                         <button class="btn btn-approve-budget-shortcut" data-id="${escapeHtml(p['ID Presupuesto'])}" style="padding: 0.2rem 0.45rem; font-size: 0.7rem; display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; background: #2ecc71; color: white; border: none; cursor: pointer;" title="Aprobar presupuesto"><i class="fa-regular fa-circle-check"></i> Aprobar</button>
                         ${safe(deleteBtnHtml)}
                     </div>
@@ -297,6 +299,34 @@ export function renderPresupuestos(container, queryParams) {
                 e.preventDefault();
                 const id = btn.getAttribute('data-id');
                 openSendBudgetEmailModal(id);
+            });
+        });
+
+        // Bind public client link & digital approval modal
+        rowsContainer.querySelectorAll('.btn-share-client-link').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                const budgetObj = db.presupuestos.find(b => b['ID Presupuesto'] === id);
+                if (!budgetObj) return;
+
+                const prevHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando...';
+                try {
+                    const hadToken = !!budgetObj.PublicToken;
+                    const res = await publishPublicOrderSnapshot(budgetObj, db);
+                    if (!hadToken) {
+                        saveDatabase(db);
+                    }
+                    openClientPortalModal(budgetObj, res);
+                } catch (err) {
+                    console.error('Error publicando enlace de cliente:', err);
+                    showToast(err.message || 'No se pudo generar el enlace público.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = prevHtml;
+                }
             });
         });
 
@@ -330,6 +360,93 @@ export function renderPresupuestos(container, queryParams) {
                 }
             });
         });
+    }
+
+    function openClientPortalModal(budgetObj, { url, whatsappUrl, payload }) {
+        const existingModal = document.getElementById('client-portal-link-modal');
+        if (existingModal) existingModal.remove();
+
+        const decision = payload?.clientDecision || 'pending';
+        const isSigned = decision !== 'pending';
+        const decisionLabel = decision === 'approved'
+            ? 'Aprobado y firmado por el cliente'
+            : (decision === 'partial' ? 'Aprobado parcialmente por el cliente' : (decision === 'declined' ? 'Pospuesto por el cliente' : 'Pendiente de respuesta del cliente'));
+
+        const declinedCount = Array.isArray(payload?.declinedItemKeys) ? payload.declinedItemKeys.length : 0;
+        const approvedCount = Array.isArray(payload?.approvedItemKeys) ? payload.approvedItemKeys.length : 0;
+
+        const statusBlock = isSigned
+            ? `
+                <div style="padding:0.9rem 1rem; border-radius:16px; margin-bottom:1rem; background:${decision === 'declined' ? '#fee2e2' : '#e6f7ef'}; color:${decision === 'declined' ? '#b91c1c' : '#0f7a53'};">
+                    <strong style="display:block; margin-bottom:0.35rem;"><i class="fa-solid ${decision === 'declined' ? 'fa-clock' : 'fa-circle-check'}"></i> ${escapeHtml(decisionLabel)}</strong>
+                    ${payload.clientSignatureName ? `<div style="font-size:0.84rem;">Firmado por: <strong>${escapeHtml(payload.clientSignatureName)}</strong></div>` : ''}
+                    ${payload.clientDecidedAt ? `<div style="font-size:0.78rem; opacity:0.85;">Fecha: ${new Date(payload.clientDecidedAt).toLocaleString('es-SV')}</div>` : ''}
+                    ${decision !== 'declined' ? `<div style="font-size:0.84rem; margin-top:0.25rem;">Ítems aprobados: <strong>${approvedCount}</strong>${declinedCount > 0 ? ` · Pospuestos: <strong>${declinedCount}</strong>` : ''} · Total aprobado: <strong>$${Number(payload.approvedTotal || 0).toFixed(2)}</strong></div>` : ''}
+                    ${payload.clientComments ? `<div style="font-size:0.84rem; margin-top:0.25rem;">Nota del cliente: "${escapeHtml(payload.clientComments)}"</div>` : ''}
+                    ${payload.clientSignature ? `<img src="${payload.clientSignature}" alt="Firma del cliente" style="margin-top:0.6rem; max-height:90px; background:#fff; border-radius:10px; padding:0.35rem; border:1px solid rgba(0,0,0,0.08);">` : ''}
+                    ${decision !== 'declined' && parseInt(budgetObj.Estado || 1, 10) === 1
+                        ? `<div style="margin-top:0.75rem;"><button type="button" id="btn-apply-client-approval" class="btn btn-primary" style="background:#10b981; border:none;"><i class="fa-solid fa-check-double"></i> Aplicar aprobación y pasar a En Reparación</button></div>`
+                        : ''
+                    }
+                </div>
+            `
+            : `<div style="padding:0.75rem 0.95rem; border-radius:14px; margin-bottom:1rem; background:#eef1f7; color:#4b5563; font-size:0.85rem;"><i class="fa-solid fa-hourglass-half" style="color:#2855d6;"></i> <strong>Pendiente de respuesta:</strong> envía este enlace al cliente para que vea su diagnóstico, apruebe ítems con firma digital y siga su vehículo en vivo.</div>`;
+
+        const modal = document.createElement('div');
+        modal.id = 'client-portal-link-modal';
+        modal.className = 'modal active';
+        modal.style.display = 'flex';
+        modal.innerHTML = `
+            <div class="modal-content glass-card" style="max-width:560px; width:94%;">
+                <div class="modal-header">
+                    <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-link" style="color:#2855d6;"></i> Enlace Público para el Cliente</h2>
+                    <button type="button" class="close-modal-btn" id="close-client-portal-modal">&times;</button>
+                </div>
+                <div style="margin-top:0.75rem;">
+                    ${statusBlock}
+                    <label style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.35rem; text-transform:uppercase;">Enlace único de seguimiento y firma</label>
+                    <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+                        <input type="text" id="client-portal-url-input" readonly value="${escapeHtml(url)}" style="flex:1; font-size:0.82rem; font-family:monospace;">
+                        <button type="button" id="btn-copy-client-portal-url" class="btn btn-secondary" style="white-space:nowrap;"><i class="fa-regular fa-copy"></i> Copiar</button>
+                    </div>
+                    <div style="display:flex; gap:0.6rem; flex-wrap:wrap; justify-content:flex-end;">
+                        <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="btn btn-secondary"><i class="fa-regular fa-eye"></i> Vista previa</a>
+                        <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="background:#16a34a; border:none;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</a>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        const closeModal = () => modal.remove();
+        modal.querySelector('#close-client-portal-modal').addEventListener('click', closeModal);
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+
+        modal.querySelector('#btn-copy-client-portal-url').addEventListener('click', async () => {
+            const inp = modal.querySelector('#client-portal-url-input');
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('Enlace copiado al portapapeles', 'success');
+            } catch (_) {
+                inp.select();
+                document.execCommand('copy');
+                showToast('Enlace copiado', 'success');
+            }
+        });
+
+        const applyBtn = modal.querySelector('#btn-apply-client-approval');
+        if (applyBtn) {
+            applyBtn.addEventListener('click', () => {
+                budgetObj.Estado = 2;
+                budgetObj.AprobadoPorCliente = true;
+                budgetObj.ClienteFirmaNombre = payload.clientSignatureName || '';
+                budgetObj.ClienteFirmaFecha = payload.clientDecidedAt || new Date().toISOString();
+                saveDatabase(db);
+                showToast(`Presupuesto ${budgetObj['ID Presupuesto']} aprobado y enviado a taller.`, 'success');
+                closeModal();
+                populateBudgetsList(searchInput.value || '');
+            });
+        }
     }
 
     searchInput.addEventListener('input', (e) => {

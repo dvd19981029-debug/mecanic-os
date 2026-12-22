@@ -795,6 +795,14 @@ const dataService = {
                             this.saas.logOp('writes', 1);
                             this._baseSet(config.name, config.key, sentItem);
 
+                            // Keep public live-tracking portal in sync when a shared budget changes state
+                            if (config.name === 'presupuestos' && sentItem.PublicToken) {
+                                dbFirestore.collection('public_orders').doc(sentItem.PublicToken).set({
+                                    estadoCodigo: parseInt(sentItem.Estado || 1, 10),
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true }).catch(() => {});
+                            }
+
                             // Check for technician role changes
                             if (config.name === 'tecnicos' && wasKnown && prevRole !== newItem.Nivel_Acceso) {
                                 this.logAuditEvent({

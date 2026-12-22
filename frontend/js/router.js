@@ -6,13 +6,13 @@ import { renderTallerDashboard } from './views/dashboard.js?v=77';
 import { renderConfiguracion } from './views/configuracion.js?v=98';
 import { renderLanding } from './views/landing.js?v=85';
 import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=104';
-import { renderVehiculos } from './views/vehiculos.js?v=107';
+import { renderVehiculos } from './views/vehiculos.js?v=108';
 import { renderRevision21 } from './views/revision21.js?v=89';
-import { renderPresupuestos } from './views/presupuestos.js?v=165';
+import { renderPresupuestos } from './views/presupuestos.js?v=166';
 import { renderKanban } from './views/kanban.js?v=76';
 
-import { renderFacturador } from './views/facturador.js?v=167';
-import { renderVentaRapida } from './views/venta_rapida.js?v=117';
+import { renderFacturador } from './views/facturador.js?v=168';
+import { renderVentaRapida } from './views/venta_rapida.js?v=118';
 import { renderCaja } from './views/caja.js?v=102';
 import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=76';
 import { renderInventario } from './views/inventario.js?v=94';
@@ -20,7 +20,7 @@ import { renderGastos } from './views/gastos.js?v=100';
 import { renderDashboardBI } from './views/dashboard_bi.js?v=76';
 import { renderPlanilla } from './views/planilla.js?v=76';
 import { renderComisiones } from './views/comisiones.js?v=76';
-import { renderTrabajosTaller } from './views/trabajos.js?v=86';
+import { renderTrabajosTaller } from './views/trabajos.js?v=87';
 import { renderIngresos } from './views/ingresos.js?v=97';
 import { renderLibrosIVA } from './views/libros_iva.js?v=18';
 import {
@@ -32,6 +32,7 @@ import {
     renderAdminSolicitudes
 } from './views/saas.js?v=115';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=7';
+import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=2';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
@@ -69,6 +70,7 @@ const routes = {
     'registro': renderRegistroSaaS,
     'terminos': renderTerminosSaaS,
     'terminos-condiciones': renderTerminosPublicos,
+    'seguimiento': renderSeguimientoPublico,
     'suspended': renderSuspendedSaaS,
     'lock-screen': renderLockScreen,
     'pago-suscripcion': renderPagoSuscripcionSaaS,
@@ -242,7 +244,7 @@ export function handleRouting() {
         }
         
         // Rutas públicas y de onboarding (incluye la pantalla de bloqueo)
-        const publicSaasRoutes = ['landing', 'registro', 'admin-solicitudes', 'terminos', 'terminos-condiciones', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'];
+        const publicSaasRoutes = ['landing', 'registro', 'admin-solicitudes', 'terminos', 'terminos-condiciones', 'seguimiento', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'];
         
         // Force Lock Screen if active workshop but no employee session, AND trying to access operational views
         if (saas.status === 'active' && !getActiveUser() && !publicSaasRoutes.includes(routeName)) {
@@ -250,25 +252,27 @@ export function handleRouting() {
             return;
         }
         
-        if (saas.status === 'guest') {
-            if (!publicSaasRoutes.includes(routeName)) {
-                window.location.hash = 'landing';
-                return;
-            }
-        } else if (saas.status === 'pending') {
-            if (routeName !== 'landing' && routeName !== 'registro') {
-                window.location.hash = 'landing';
-                return;
-            }
-        } else if (saas.status === 'approved_terms_pending') {
-            if (routeName !== 'terminos' && routeName !== 'pago-suscripcion-wompi-callback') {
-                window.location.hash = 'terminos';
-                return;
-            }
-        } else if (saas.status === 'suspended') {
-            if (routeName !== 'suspended' && routeName !== 'pago-suscripcion' && routeName !== 'pago-suscripcion-wompi-callback') {
-                window.location.hash = 'suspended';
-                return;
+        if (routeName !== 'seguimiento') {
+            if (saas.status === 'guest') {
+                if (!publicSaasRoutes.includes(routeName)) {
+                    window.location.hash = 'landing';
+                    return;
+                }
+            } else if (saas.status === 'pending') {
+                if (routeName !== 'landing' && routeName !== 'registro') {
+                    window.location.hash = 'landing';
+                    return;
+                }
+            } else if (saas.status === 'approved_terms_pending') {
+                if (routeName !== 'terminos' && routeName !== 'pago-suscripcion-wompi-callback') {
+                    window.location.hash = 'terminos';
+                    return;
+                }
+            } else if (saas.status === 'suspended') {
+                if (routeName !== 'suspended' && routeName !== 'pago-suscripcion' && routeName !== 'pago-suscripcion-wompi-callback') {
+                    window.location.hash = 'suspended';
+                    return;
+                }
             }
         }
              // Check role permissions for application views
@@ -318,7 +322,7 @@ export function handleRouting() {
             }
         }
         
-        const isFullScreenRoute = ['landing', 'registro', 'terminos', 'terminos-condiciones', 'admin-solicitudes', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(routeName);
+        const isFullScreenRoute = ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'admin-solicitudes', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(routeName);
         const sidebarEl = document.getElementById('app-sidebar');
         const headerEl = document.querySelector('.top-header');
         const appContainer = document.querySelector('.app-container');

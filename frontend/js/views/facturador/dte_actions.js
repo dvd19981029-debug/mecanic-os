@@ -22,7 +22,7 @@ import {
     saveDteLogToFirestore
 } from '../../utils.js?v=71';
 import { assignBudgetCorrelativo } from '../../correlativo.js?v=2';
-import { missingContributorFields } from './dte_documents.js?v=6';
+import { missingContributorFields } from './dte_documents.js?v=7';
 
 export function openInvalidatedBudgetsModal() {
     const activeUser = getActiveUser();
