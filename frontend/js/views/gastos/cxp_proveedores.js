@@ -9,7 +9,7 @@ import {
     showPurchaseDetailModal,
     showEditPurchaseModal,
     annulPurchase
-} from './compras.js?v=9';
+} from './compras.js?v=10';
 
 export function renderCxpTab(parent, ctx) {
     const { db, refresh } = ctx;

@@ -3,8 +3,8 @@ import {
     getActiveUser
 } from '../../app.js?v=99';
 import { renderEgresosTab } from './gastos/egresos.js?v=9';
-import { renderComprasTab } from './gastos/compras.js?v=9';
-import { renderCxpTab, renderProveedoresTab } from './gastos/cxp_proveedores.js?v=9';
+import { renderComprasTab } from './gastos/compras.js?v=10';
+import { renderCxpTab, renderProveedoresTab } from './gastos/cxp_proveedores.js?v=10';
 import { renderDtesRecibidosTab } from './gastos/dtes_recibidos.js?v=9';
 import { renderReporteriaTab } from './gastos/reporteria.js?v=9';
 

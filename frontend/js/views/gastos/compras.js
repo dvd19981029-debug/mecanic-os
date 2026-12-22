@@ -200,11 +200,11 @@ export function renderComprasTab(parent, ctx) {
                             </span>
                             ${item.id_producto ? `<i class="fa-solid fa-circle-check" style="color:var(--success); font-size:0.75rem;"></i>` : ''}
                         </div>
-                        <div class="pur-prod-dropdown" data-for-idx="${idx}" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:9999; background:var(--bg-card); border:1px solid var(--primary); border-top:none; border-radius:0 0 8px 8px; box-shadow:0 8px 24px rgba(0,0,0,0.4); max-height:260px; overflow:hidden;">
-                            <div style="padding:0.5rem; border-bottom:1px solid var(--border-color);">
-                                <input type="text" class="pur-prod-input" data-idx="${idx}" placeholder="Escribe descripción o código..." autocomplete="off" style="width:100%; padding:0.45rem 0.6rem; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-primary); border-radius:4px; font-size:0.85rem; box-sizing:border-box;">
+                        <div class="pur-prod-dropdown" data-for-idx="${idx}" style="display:none; position:fixed; z-index:200000; background:#faf9f6; border:1.5px solid rgba(40,85,214,0.35); border-radius:18px; box-shadow:0 20px 44px -10px rgba(24,33,50,0.28), inset 0 3px 6px rgba(255,255,255,0.95); max-height:300px; overflow:hidden;">
+                            <div style="padding:0.55rem; border-bottom:1px solid rgba(154,165,188,0.22);">
+                                <input type="text" class="pur-prod-input" data-idx="${idx}" placeholder="Escribe descripción o código..." autocomplete="off" style="width:100%; padding:0.5rem 0.7rem; background:#eef1f7; border:1px solid rgba(154,165,188,0.3); color:#182132; border-radius:12px; font-size:0.86rem; box-sizing:border-box;">
                             </div>
-                            <div class="pur-prod-results" data-idx="${idx}" style="overflow-y:auto; max-height:200px;"></div>
+                            <div class="pur-prod-results" data-idx="${idx}" style="overflow-y:auto; max-height:230px; padding:0.25rem;"></div>
                         </div>
                     </div>
                     <input type="hidden" class="pur-row-prod" value="${item.id_producto || ''}">
@@ -239,7 +239,34 @@ export function renderComprasTab(parent, ctx) {
             // Stop propagation on dropdown clicks so typing or selecting doesn't close it
             dropdown.addEventListener('click', (e) => e.stopPropagation());
 
-            // Open dropdown on trigger click
+            function positionDropdown() {
+                const rect = triggerDiv.getBoundingClientRect();
+                const margin = 12;
+                const gap = 6;
+                const width = Math.min(Math.max(rect.width, 280), window.innerWidth - margin * 2);
+                let left = rect.left;
+                if (left + width > window.innerWidth - margin) {
+                    left = Math.max(margin, window.innerWidth - margin - width);
+                }
+                const spaceBelow = window.innerHeight - rect.bottom - margin;
+                const spaceAbove = rect.top - margin;
+                const openUp = spaceBelow < 210 && spaceAbove > spaceBelow;
+                const maxH = Math.max(150, Math.min(300, (openUp ? spaceAbove : spaceBelow) - gap));
+
+                dropdown.style.width = `${width}px`;
+                dropdown.style.left = `${left}px`;
+                dropdown.style.maxHeight = `${maxH}px`;
+                resultsDiv.style.maxHeight = `${Math.max(95, maxH - 60)}px`;
+
+                if (openUp) {
+                    const dh = Math.min(dropdown.offsetHeight || maxH, maxH);
+                    dropdown.style.top = `${Math.max(margin, rect.top - gap - dh)}px`;
+                } else {
+                    dropdown.style.top = `${Math.min(window.innerHeight - margin - 80, rect.bottom + gap)}px`;
+                }
+            }
+
+            // Open dropdown on trigger click (mounted in document.body so table overflow:hidden never clips it)
             triggerDiv.addEventListener('click', (e) => {
                 e.stopPropagation();
                 // Close all other dropdowns first
@@ -247,12 +274,18 @@ export function renderComprasTab(parent, ctx) {
                     if (d !== dropdown) d.style.display = 'none';
                 });
                 const isOpen = dropdown.style.display === 'block';
-                dropdown.style.display = isOpen ? 'none' : 'block';
-                if (!isOpen) {
-                    searchInput.value = '';
-                    populateProdResults(resultsDiv, '', idx, hiddenProdInput, row, dropdown);
-                    setTimeout(() => searchInput.focus(), 50);
+                if (isOpen) {
+                    dropdown.style.display = 'none';
+                    return;
                 }
+                if (dropdown.parentNode !== document.body) {
+                    document.body.appendChild(dropdown);
+                }
+                dropdown.style.display = 'block';
+                searchInput.value = '';
+                populateProdResults(resultsDiv, '', idx, hiddenProdInput, row, dropdown);
+                positionDropdown();
+                setTimeout(() => { positionDropdown(); searchInput.focus(); }, 30);
             });
 
             searchInput.addEventListener('input', (e) => {
@@ -282,13 +315,19 @@ export function renderComprasTab(parent, ctx) {
             }
         });
 
+        // Clean any orphaned body-mounted dropdowns from previous renderRows()
+        document.querySelectorAll('body > .pur-prod-dropdown').forEach(d => d.remove());
+
         // Single global document click handler to close dropdowns when clicking outside
         if (!window._purCloseDropdownListener) {
             window._purCloseDropdownListener = (e) => {
-                document.querySelectorAll('.pur-prod-search-wrap').forEach(wrap => {
-                    if (!wrap.contains(e.target)) {
-                        const d = wrap.querySelector('.pur-prod-dropdown');
-                        if (d) d.style.display = 'none';
+                document.querySelectorAll('.pur-prod-dropdown').forEach(d => {
+                    if (d.style.display === 'block' && !d.contains(e.target)) {
+                        const idxAttr = d.getAttribute('data-for-idx');
+                        const trig = document.querySelector(`[data-trigger-idx="${idxAttr}"]`);
+                        if (!trig || !trig.contains(e.target)) {
+                            d.style.display = 'none';
+                        }
                     }
                 });
             };
