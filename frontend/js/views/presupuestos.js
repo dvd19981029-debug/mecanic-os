@@ -10,7 +10,7 @@ import {
 import { renderBudgetEditor } from './presupuestos/editor.js?v=6';
 import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=5';
 import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=5';
-import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=2';
+import { publishPublicOrderSnapshot, fetchPublicOrderStatus } from './seguimiento_publico.js?v=3';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
 export { renderBudgetEditor } from './presupuestos/editor.js?v=6';

@@ -71,14 +71,14 @@ function buildInspectionSummary(budget, db) {
     const findings = [];
 
     Object.entries(chequeos).forEach(([punto, val]) => {
-        const estado = String(val?.estado || '').toUpperCase();
+        const estado = String(val?.estado || '').trim().toUpperCase();
         const obs = String(val?.obs || '').trim();
-        if (estado === 'OK' || estado === 'VERDE') {
+        if (estado === 'BUENO' || estado === 'OK' || estado === 'VERDE') {
             okCount++;
-        } else if (estado === 'REP' || estado === 'REPARAR' || estado === 'AMARILLO') {
+        } else if (estado === 'REVISAR' || estado === 'REP' || estado === 'REPARAR' || estado === 'REGULAR' || estado === 'AMARILLO') {
             repCount++;
             findings.push({ punto, estado: 'REP', obs });
-        } else if (estado === 'MAL' || estado === 'ROJO' || estado === 'CRITICO') {
+        } else if (estado === 'CRITICO' || estado === 'CRÍTICO' || estado === 'MAL' || estado === 'MALO' || estado === 'ROJO') {
             malCount++;
             findings.push({ punto, estado: 'MAL', obs });
         }
