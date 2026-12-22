@@ -2,19 +2,19 @@ import {
     getDatabase,
     saveDatabase,
     getBudgetGrandTotal
-} from '../../app.js?v=93';
+} from '../../app.js?v=94';
 import {
     showToast,
     escapeHtml
 } from '../utils.js?v=94';
-import { renderBudgetEditor } from './presupuestos/editor.js?v=4';
-import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=3';
-import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=3';
+import { renderBudgetEditor } from './presupuestos/editor.js?v=5';
+import { exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=4';
+import { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=4';
 
 export { calculateBudgetTotals } from './presupuestos/totals.js?v=1';
-export { renderBudgetEditor } from './presupuestos/editor.js?v=4';
-export { getBudgetFullHtml, exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=3';
-export { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=3';
+export { renderBudgetEditor } from './presupuestos/editor.js?v=5';
+export { getBudgetFullHtml, exportBudgetPDF, downloadBudgetPdf } from './presupuestos/pdf_export.js?v=4';
+export { openBulkBudgetEmailModal, openSendBudgetEmailModal } from './presupuestos/email_modals.js?v=4';
 
 export function renderPresupuestos(container, queryParams) {
     const db = getDatabase();

@@ -5,16 +5,16 @@
 import {
     getWorkshopConfig,
     getActiveUser
-} from '../../app.js?v=93';
+} from '../../app.js?v=94';
 
 import { html } from '../utils.js?v=71';
 
-import { bindTallerTab } from './configuracion/taller_tab.js?v=3';
-import { bindEmpleadosTab } from './configuracion/empleados_tab.js?v=3';
-import { bindProductosTab } from './configuracion/productos_tab.js?v=3';
-import { bindServiciosTab, bindPromocionesTab } from './configuracion/servicios_promos_tab.js?v=3';
-import { renderChecklistConfig } from './configuracion/checklist.js?v=3';
-import { renderMarcasModelosConfig } from './configuracion/marcas_modelos.js?v=3';
+import { bindTallerTab } from './configuracion/taller_tab.js?v=4';
+import { bindEmpleadosTab } from './configuracion/empleados_tab.js?v=4';
+import { bindProductosTab } from './configuracion/productos_tab.js?v=4';
+import { bindServiciosTab, bindPromocionesTab } from './configuracion/servicios_promos_tab.js?v=4';
+import { renderChecklistConfig } from './configuracion/checklist.js?v=4';
+import { renderMarcasModelosConfig } from './configuracion/marcas_modelos.js?v=4';
 
 // Configuration active tab state
 let activeConfigTab = 'taller';

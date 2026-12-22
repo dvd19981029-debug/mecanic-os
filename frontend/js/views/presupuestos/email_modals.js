@@ -8,14 +8,14 @@ import {
     getWorkshopConfig,
     getBudgetGrandTotal,
     getSecureDteConfig
-} from '../../../app.js?v=93';
+} from '../../../app.js?v=94';
 import {
     showToast,
     escapeHtml,
     sanitizeBackendUrl,
     getBackendUrl
 } from '../../utils.js?v=94';
-import { getBudgetFullHtml, buildBudgetPdfName } from './pdf_export.js?v=3';
+import { getBudgetFullHtml, buildBudgetPdfName } from './pdf_export.js?v=4';
 
 /**
  * Modal para enviar por correo VARIOS presupuestos (del mismo cliente) en un solo correo.

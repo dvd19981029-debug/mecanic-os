@@ -32,7 +32,7 @@ import {
     setupOfficialCatalogsSelect,
     getGirosOptionsHtml,
     getValidEconomicActivityCode
-} from './js/ui.js?v=91';
+} from './js/ui.js?v=92';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;
@@ -1255,6 +1255,210 @@ function setActiveUser(user) {
 
 
 
+// Helper: Attach a claymorphism floating autocomplete dropdown to a text input (avoids broken Safari native <datalist>)
+function _attachClayAutocomplete(inputEl, getItemsFn, onPickFn) {
+    if (!inputEl) return;
+
+    // Clean previous bindings if setupMarcasModelosSelect is called repeatedly on modal reopen
+    if (typeof inputEl._clayAcDestroy === 'function') {
+        inputEl._clayAcDestroy();
+    }
+
+    inputEl.removeAttribute('list');
+    inputEl.setAttribute('autocomplete', 'off');
+
+    let menu = null;
+    let isOpen = false;
+    let focusedIdx = -1;
+
+    function positionMenu() {
+        if (!menu || !isOpen) return;
+        const rect = inputEl.getBoundingClientRect();
+        const viewportH = window.innerHeight;
+        const viewportW = window.innerWidth;
+        const gap = 6;
+        const margin = 12;
+
+        const minW = Math.max(rect.width, 180);
+        const maxW = Math.min(viewportW - margin * 2, Math.max(minW, 380));
+        menu.style.minWidth = `${Math.min(minW, maxW)}px`;
+        menu.style.maxWidth = `${maxW}px`;
+
+        const spaceBelow = viewportH - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        const preferredMaxH = 240;
+
+        let openUp = false;
+        let maxH = preferredMaxH;
+        if (spaceBelow < 150 && spaceAbove > spaceBelow) {
+            openUp = true;
+            maxH = Math.max(100, Math.min(preferredMaxH, spaceAbove - gap));
+        } else {
+            maxH = Math.max(100, Math.min(preferredMaxH, spaceBelow - gap));
+        }
+
+        menu.style.maxHeight = `${maxH}px`;
+        menu.classList.toggle('is-above', openUp);
+
+        const menuRect = menu.getBoundingClientRect();
+        let left = rect.left;
+        if (left + menuRect.width > viewportW - margin) {
+            left = Math.max(margin, viewportW - margin - menuRect.width);
+        }
+        menu.style.left = `${left}px`;
+        menu.style.top = openUp
+            ? `${Math.max(margin, rect.top - gap - Math.min(menuRect.height, maxH))}px`
+            : `${Math.min(viewportH - margin - 40, rect.bottom + gap)}px`;
+    }
+
+    function getBtns() {
+        return menu ? Array.from(menu.querySelectorAll('.clay-select-option')) : [];
+    }
+
+    function setFocus(idx) {
+        const btns = getBtns();
+        if (!btns.length) return;
+        const clamped = ((idx % btns.length) + btns.length) % btns.length;
+        btns.forEach((b, i) => b.classList.toggle('is-focused', i === clamped));
+        focusedIdx = clamped;
+        btns[clamped].scrollIntoView({ block: 'nearest' });
+    }
+
+    function closeMenu() {
+        if (!isOpen) return;
+        isOpen = false;
+        focusedIdx = -1;
+        if (menu && menu.parentNode) menu.parentNode.removeChild(menu);
+        menu = null;
+        document.removeEventListener('pointerdown', onOutside, true);
+        window.removeEventListener('scroll', onScroll, true);
+        window.removeEventListener('resize', positionMenu);
+    }
+
+    function onOutside(e) {
+        if (e.target !== inputEl && (!menu || !menu.contains(e.target))) {
+            closeMenu();
+        }
+    }
+
+    function onScroll(e) {
+        if (menu && e.target && (e.target === menu || menu.contains(e.target))) return;
+        positionMenu();
+    }
+
+    function renderItems(filterText) {
+        const allItems = getItemsFn() || [];
+        const q = (filterText || '').trim().toLowerCase();
+        const filtered = q
+            ? allItems.filter(name => name.toLowerCase().includes(q))
+            : allItems;
+
+        if (!filtered.length) {
+            closeMenu();
+            return;
+        }
+
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.className = 'clay-select-menu';
+            menu.setAttribute('role', 'listbox');
+            document.body.appendChild(menu);
+            isOpen = true;
+            document.addEventListener('pointerdown', onOutside, true);
+            window.addEventListener('scroll', onScroll, true);
+            window.addEventListener('resize', positionMenu);
+        }
+
+        menu.innerHTML = '';
+        focusedIdx = -1;
+        const currentLower = (inputEl.value || '').trim().toLowerCase();
+        const toShow = filtered.slice(0, 120);
+
+        toShow.forEach(name => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clay-select-option';
+            btn.setAttribute('role', 'option');
+            const isSelected = currentLower !== '' && name.toLowerCase() === currentLower;
+            if (isSelected) {
+                btn.classList.add('is-selected');
+                btn.setAttribute('aria-selected', 'true');
+            }
+
+            const span = document.createElement('span');
+            span.className = 'clay-select-option-label';
+            span.textContent = name;
+            btn.appendChild(span);
+
+            if (isSelected) {
+                const check = document.createElement('span');
+                check.className = 'clay-select-option-check';
+                check.setAttribute('aria-hidden', 'true');
+                check.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+                btn.appendChild(check);
+            }
+
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                inputEl.value = name;
+                closeMenu();
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                if (typeof onPickFn === 'function') onPickFn(name);
+            });
+            menu.appendChild(btn);
+        });
+
+        positionMenu();
+    }
+
+    const onFocus = () => renderItems('');
+    const onInput = () => renderItems(inputEl.value);
+    const onKeyDown = (e) => {
+        if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            renderItems(inputEl.value);
+            if (isOpen) setFocus(0);
+            return;
+        }
+        if (!isOpen) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setFocus(focusedIdx + 1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setFocus(focusedIdx - 1);
+        } else if (e.key === 'Enter' && focusedIdx >= 0) {
+            e.preventDefault();
+            const btns = getBtns();
+            if (btns[focusedIdx]) {
+                const picked = btns[focusedIdx].querySelector('.clay-select-option-label')?.textContent || '';
+                inputEl.value = picked;
+                closeMenu();
+                inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                if (typeof onPickFn === 'function') onPickFn(picked);
+            }
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeMenu();
+        }
+    };
+
+    inputEl.addEventListener('focus', onFocus);
+    inputEl.addEventListener('click', onFocus);
+    inputEl.addEventListener('input', onInput);
+    inputEl.addEventListener('keydown', onKeyDown);
+
+    inputEl._clayAcDestroy = () => {
+        closeMenu();
+        inputEl.removeEventListener('focus', onFocus);
+        inputEl.removeEventListener('click', onFocus);
+        inputEl.removeEventListener('input', onInput);
+        inputEl.removeEventListener('keydown', onKeyDown);
+        delete inputEl._clayAcDestroy;
+    };
+}
+
 // Helper: Setup Brands & Models dependent selectors with quick add capability
 function setupMarcasModelosSelect(marcaInputId, modeloInputId, initialMarca = '', initialModelo = '') {
     const db = typeof getDatabase === 'function' ? getDatabase() : window.db;
@@ -1265,29 +1469,20 @@ function setupMarcasModelosSelect(marcaInputId, modeloInputId, initialMarca = ''
     const marcas = (db && db.marcas_vehiculos) ? db.marcas_vehiculos : [];
     const modelos = (db && db.modelos_vehiculos) ? db.modelos_vehiculos : [];
 
-    // Create or find datalist for Marcas
-    let marcasList = document.getElementById(marcaInputId + '-list');
-    if (!marcasList) {
-        marcasList = document.createElement('datalist');
-        marcasList.id = marcaInputId + '-list';
-        document.body.appendChild(marcasList);
-    }
-    marcasList.innerHTML = marcas.map(m => `<option value="${m.nombre}"></option>`).join('');
-    marcaEl.setAttribute('list', marcasList.id);
+    // Remove legacy native datalists if present
+    const oldMarcasList = document.getElementById(marcaInputId + '-list');
+    if (oldMarcasList) oldMarcasList.remove();
+    const oldModelosList = document.getElementById(modeloInputId + '-list');
+    if (oldModelosList) oldModelosList.remove();
 
-    // Create or find datalist for Modelos
-    let modelosList = document.getElementById(modeloInputId + '-list');
-    if (!modelosList) {
-        modelosList = document.createElement('datalist');
-        modelosList.id = modeloInputId + '-list';
-        document.body.appendChild(modelosList);
+    function getMarcaNames() {
+        return [...new Set(marcas.map(m => (m.nombre || '').trim()).filter(Boolean))];
     }
-    modeloEl.setAttribute('list', modelosList.id);
 
-    function updateModelosList() {
+    function getFilteredModeloNames() {
         const selectedMarcaName = marcaEl.value.trim().toLowerCase();
-        const foundMarca = marcas.find(m => m.nombre.toLowerCase() === selectedMarcaName);
-        
+        const foundMarca = marcas.find(m => (m.nombre || '').toLowerCase() === selectedMarcaName);
+
         let filteredModelos = [];
         if (foundMarca) {
             filteredModelos = modelos.filter(mod => mod.marca_id === foundMarca.id || mod.marca_nombre?.toLowerCase() === selectedMarcaName);
@@ -1297,16 +1492,15 @@ function setupMarcasModelosSelect(marcaInputId, modeloInputId, initialMarca = ''
             filteredModelos = modelos;
         }
 
-        modelosList.innerHTML = filteredModelos.map(mod => `<option value="${mod.nombre}"></option>`).join('');
+        return [...new Set(filteredModelos.map(mod => (mod.nombre || '').trim()).filter(Boolean))];
     }
 
-    marcaEl.addEventListener('input', updateModelosList);
-    marcaEl.addEventListener('change', updateModelosList);
+    _attachClayAutocomplete(marcaEl, getMarcaNames);
+    _attachClayAutocomplete(modeloEl, getFilteredModeloNames);
 
     if (initialMarca) {
         marcaEl.value = initialMarca;
     }
-    updateModelosList();
     if (initialModelo) {
         modeloEl.value = initialModelo;
     }
