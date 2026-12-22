@@ -4,14 +4,14 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     safe
-} from '../../../app.js?v=98';
+} from '../../../app.js?v=99';
 import {
     showToast,
     sanitizeBackendUrl,
     getBackendUrl,
     saveDteLogToFirestore
 } from '../../utils.js?v=94';
-import { renderSaaSAdminLogin } from '../auth.js?v=93';
+import { renderSaaSAdminLogin } from '../auth.js?v=94';
 import {
     renderRequestsTab,
     renderSubscriptionsTab,
@@ -21,7 +21,7 @@ import {
     renderPlansCouponsTab,
     renderDteLogsTab,
     renderAuditLogsTab
-} from './admin_tabs.js?v=8';
+} from './admin_tabs.js?v=9';
 
 export async function renderAdminSolicitudes(container) {
     if (sessionStorage.getItem('mecanic_os_saas_admin_auth') !== 'true') {

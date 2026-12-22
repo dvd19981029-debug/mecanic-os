@@ -2,7 +2,7 @@
  * Mecanic OS - Dashboard View Module
  */
 
-import { saveDatabase } from '../../app.js?v=98';
+import { saveDatabase } from '../../app.js?v=99';
 
 const DASHBOARD_CLAY_STYLES = `
     .dashboard-clay {
@@ -424,6 +424,7 @@ export function renderTallerDashboard(container) {
     const lowStockProductsCount = (db.productos || []).filter(p => (p.Minimos || 0) <= 3).length;
 
     const launcherApps = [
+        { hash: '#citas', icon: 'fa-calendar-check', tone: 'cobalt', name: 'Agenda / Citas', desc: 'Citas y reservas online' },
         { hash: '#ingresos', icon: 'fa-file-signature', tone: 'cobalt', name: 'Recepción', desc: 'Hoja de ingreso y fotos' },
         { hash: '#revision-21', icon: 'fa-clipboard-check', tone: 'emerald', name: 'Hoja 21 Puntos', desc: 'Diagnóstico por semáforo' },
         { hash: '#presupuestos', icon: 'fa-file-invoice-dollar', tone: 'teal', name: 'Presupuestos', desc: 'Cotizaciones y servicios' },

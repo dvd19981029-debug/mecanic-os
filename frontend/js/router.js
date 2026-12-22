@@ -2,27 +2,27 @@
  * Mecanic OS - Routing & Navigation Module
  */
 
-import { renderTallerDashboard } from './views/dashboard.js?v=80';
-import { renderConfiguracion } from './views/configuracion.js?v=101';
-import { renderLanding } from './views/landing.js?v=88';
-import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=107';
-import { renderVehiculos } from './views/vehiculos.js?v=116';
-import { renderRevision21 } from './views/revision21.js?v=92';
-import { renderPresupuestos } from './views/presupuestos.js?v=174';
-import { renderKanban } from './views/kanban.js?v=79';
+import { renderTallerDashboard } from './views/dashboard.js?v=81';
+import { renderConfiguracion } from './views/configuracion.js?v=102';
+import { renderLanding } from './views/landing.js?v=89';
+import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=108';
+import { renderVehiculos } from './views/vehiculos.js?v=117';
+import { renderRevision21 } from './views/revision21.js?v=93';
+import { renderPresupuestos } from './views/presupuestos.js?v=175';
+import { renderKanban } from './views/kanban.js?v=80';
 
-import { renderFacturador } from './views/facturador.js?v=176';
-import { renderVentaRapida } from './views/venta_rapida.js?v=126';
-import { renderCaja } from './views/caja.js?v=105';
-import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=79';
-import { renderInventario } from './views/inventario.js?v=97';
-import { renderGastos } from './views/gastos.js?v=103';
-import { renderDashboardBI } from './views/dashboard_bi.js?v=79';
-import { renderPlanilla } from './views/planilla.js?v=79';
-import { renderComisiones } from './views/comisiones.js?v=79';
-import { renderTrabajosTaller } from './views/trabajos.js?v=95';
-import { renderIngresos } from './views/ingresos.js?v=100';
-import { renderLibrosIVA } from './views/libros_iva.js?v=21';
+import { renderFacturador } from './views/facturador.js?v=177';
+import { renderVentaRapida } from './views/venta_rapida.js?v=127';
+import { renderCaja } from './views/caja.js?v=106';
+import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=80';
+import { renderInventario } from './views/inventario.js?v=98';
+import { renderGastos } from './views/gastos.js?v=104';
+import { renderDashboardBI } from './views/dashboard_bi.js?v=80';
+import { renderPlanilla } from './views/planilla.js?v=80';
+import { renderComisiones } from './views/comisiones.js?v=80';
+import { renderTrabajosTaller } from './views/trabajos.js?v=96';
+import { renderIngresos } from './views/ingresos.js?v=101';
+import { renderLibrosIVA } from './views/libros_iva.js?v=22';
 import {
     renderRegistroSaaS,
     renderTerminosSaaS,
@@ -30,22 +30,24 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=118';
+} from './views/saas.js?v=119';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=7';
-import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=7';
+import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=8';
+import { renderCitas } from './views/citas.js?v=2';
+import { renderCitaPublica } from './views/cita_publica.js?v=2';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
-} from './views/auth.js?v=93';
+} from './views/auth.js?v=94';
 
 import {
     getActiveUser,
     saveDatabase,
     setSecureDteConfig
-} from '../app.js?v=98';
+} from '../app.js?v=99';
 
 import { showToast } from './utils.js?v=94';
-import { maybeShowNewFeatureAnnouncement, startFeatureAnnouncementScheduler } from './ui.js?v=96';
+import { maybeShowNewFeatureAnnouncement, startFeatureAnnouncementScheduler } from './ui.js?v=97';
 
 const routes = {
     'taller-dashboard': renderTallerDashboard,
@@ -72,6 +74,8 @@ const routes = {
     'terminos': renderTerminosSaaS,
     'terminos-condiciones': renderTerminosPublicos,
     'seguimiento': renderSeguimientoPublico,
+    'citas': renderCitas,
+    'cita': renderCitaPublica,
     'suspended': renderSuspendedSaaS,
     'lock-screen': renderLockScreen,
     'pago-suscripcion': renderPagoSuscripcionSaaS,
@@ -245,7 +249,7 @@ export function handleRouting() {
         }
         
         // Rutas públicas y de onboarding (incluye la pantalla de bloqueo)
-        const publicSaasRoutes = ['landing', 'registro', 'admin-solicitudes', 'terminos', 'terminos-condiciones', 'seguimiento', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'];
+        const publicSaasRoutes = ['landing', 'registro', 'admin-solicitudes', 'terminos', 'terminos-condiciones', 'seguimiento', 'cita', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'];
         
         // Force Lock Screen if active workshop but no employee session, AND trying to access operational views
         if (saas.status === 'active' && !getActiveUser() && !publicSaasRoutes.includes(routeName)) {
@@ -253,7 +257,7 @@ export function handleRouting() {
             return;
         }
         
-        if (routeName !== 'seguimiento') {
+        if (routeName !== 'seguimiento' && routeName !== 'cita') {
             if (saas.status === 'guest') {
                 if (!publicSaasRoutes.includes(routeName)) {
                     window.location.hash = 'landing';
@@ -323,7 +327,7 @@ export function handleRouting() {
             }
         }
         
-        const isFullScreenRoute = ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'admin-solicitudes', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(routeName);
+        const isFullScreenRoute = ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'cita', 'admin-solicitudes', 'suspended', 'lock-screen', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(routeName);
         const sidebarEl = document.getElementById('app-sidebar');
         const headerEl = document.querySelector('.top-header');
         const appContainer = document.querySelector('.app-container');
@@ -388,7 +392,8 @@ export function handleRouting() {
                 'libros-iva': { title: 'Reportes de Libros de IVA', subtitle: 'Libro de Ventas y Libro de Compras' },
                 'configuracion': { title: 'Configuración y Ajustes Maestros', subtitle: 'Administración de catálogos e integración DTE' },
                 'planilla': { title: 'Gestión de Planillas y Salarios', subtitle: 'Control de nómina, boletas de pago y deducciones de ley (El Salvador)' },
-                'comisiones': { title: 'Comisiones de Técnicos', subtitle: 'Seguimiento de mano de obra y comisiones por reparación' }
+                'comisiones': { title: 'Comisiones de Técnicos', subtitle: 'Seguimiento de mano de obra y comisiones por reparación' },
+                'citas': { title: 'Agenda y Citas Online', subtitle: 'Programación de citas y enlace de reserva para clientes' }
             };
             
             const info = titles[routeName] || { title: 'Mecanic OS', subtitle: 'Gestión Inteligente' };

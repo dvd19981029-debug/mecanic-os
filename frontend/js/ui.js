@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=98';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=99';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -409,7 +409,7 @@ let _featureAnnounceSchedulerStarted = false;
 function _isPublicNonWorkshopHash() {
     if (typeof window === 'undefined') return false;
     const raw = (window.location.hash || '').slice(1).split('?')[0];
-    return ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'suspended', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(raw);
+    return ['landing', 'registro', 'terminos', 'terminos-condiciones', 'seguimiento', 'cita', 'suspended', 'pago-suscripcion', 'pago-suscripcion-wompi-callback'].includes(raw);
 }
 
 function _getCurrentAnnounceSlotKey() {

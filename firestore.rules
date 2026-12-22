@@ -130,6 +130,25 @@ service cloud.firestore {
           && request.resource.data.clientDecision in ['approved', 'partial', 'declined']
         );
     }
+
+    // ============================================================
+    // AGENDA Y RESERVA ONLINE DE CITAS POR TALLER
+    // ============================================================
+    // Configuracion publica (solo horarios, dias, servicios y conteo de cupos, sin datos de clientes)
+    match /public_booking_config/{workshopId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if request.auth != null && request.auth.uid == workshopId;
+    }
+
+    // Solicitudes de cita creadas por clientes (public create) o gestionadas por el taller dueño
+    match /public_bookings/{bookingId} {
+      allow create: if request.resource.data.keys().hasAll(['workshopId', 'fecha', 'hora', 'clienteNombre', 'clienteTelefono', 'servicio', 'estado'])
+        && request.resource.data.workshopId is string
+        && request.resource.data.workshopId.size() > 5
+        && request.resource.data.estado in ['solicitada', 'confirmada'];
+      allow read, update, delete: if request.auth != null && resource.data.workshopId == request.auth.uid;
+    }
     
   }
 }

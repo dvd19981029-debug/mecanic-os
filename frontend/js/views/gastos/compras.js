@@ -2,7 +2,7 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../../app.js?v=98';
+} from '../../../app.js?v=99';
 import {
     showToast,
     escapeHtml,

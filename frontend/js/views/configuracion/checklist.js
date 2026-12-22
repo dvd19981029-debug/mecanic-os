@@ -2,7 +2,7 @@
  * Mecanic OS - Configuración: Formulario de Ingreso (Checklist y Pilotos)
  */
 
-import { saveDatabase } from '../../../app.js?v=98';
+import { saveDatabase } from '../../../app.js?v=99';
 import { showToast, html, safe } from '../../utils.js?v=71';
 
 export function renderChecklistConfig(container, db) {

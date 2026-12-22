@@ -6,7 +6,7 @@ import {
     saveDatabase,
     calculateElSalvadorPeriodPayroll,
     getActiveUser
-} from '../../../app.js?v=98';
+} from '../../../app.js?v=99';
 
 import { showToast, html, safe, hashPassword } from '../../utils.js?v=71';
 
