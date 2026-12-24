@@ -423,7 +423,7 @@ export function renderInvoicingWorkspace(container, presId) {
             // FC (DTE-01): FacturaLlama espera precio unitario CON IVA (Bruto)
             formattedItems = enrichedBudgetItems.map(it => ({
                 type: it.itemType,
-                internalCode: it.code,
+                internalCode: String(it.code || '').trim().slice(0, 25),
                 description: it.desc,
                 quantity: it.qty,
                 unitPrice: parseFloat(((it.grossLine / it.qty) / 1.13).toFixed(4)),
@@ -456,7 +456,7 @@ export function renderInvoicingWorkspace(container, presId) {
                 const lineNet = a.allocated / 100;
                 return {
                     type: a.it.itemType,
-                    internalCode: a.it.code,
+                    internalCode: String(a.it.code || '').trim().slice(0, 25),
                     description: a.it.desc,
                     quantity: a.it.qty,
                     unitPrice: parseFloat((lineNet / a.it.qty).toFixed(4)),

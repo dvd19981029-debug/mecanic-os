@@ -5,7 +5,7 @@ import {
 } from '../../app.js?v=100';
 import { safe } from '../utils.js?v=72';
 import { exportBudgetPDF } from './presupuestos.js?v=176';
-import { renderInvoicingWorkspace } from './facturador/workspace.js?v=17';
+import { renderInvoicingWorkspace } from './facturador/workspace.js?v=18';
 import {
     viewDtePdf,
     sendDteEmailToClient,
@@ -17,9 +17,9 @@ import {
     queryDteStatusMH,
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=17';
+} from './facturador/dte_actions.js?v=18';
 
-export { renderInvoicingWorkspace } from './facturador/workspace.js?v=17';
+export { renderInvoicingWorkspace } from './facturador/workspace.js?v=18';
 export {
     viewDtePdf,
     sendDteEmailToClient,
@@ -28,7 +28,7 @@ export {
 export {
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=17';
+} from './facturador/dte_actions.js?v=18';
 
 // Expose functions globally for other views (like clientes_vehiculos)
 if (typeof window !== 'undefined') {

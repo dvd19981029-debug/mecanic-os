@@ -33,7 +33,7 @@ import {
     showDteErrorModal,
     getNombreProducto
 } from '../utils.js?v=83';
-import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=178';
+import { printDteTicket, viewDtePdf, openInvalidateDteModal } from './facturador.js?v=179';
 
 export function renderVentaRapida(container) {
     const db = getDatabase();
@@ -1423,7 +1423,7 @@ export function renderVentaRapida(container) {
                 // FC (Factura Consumidor Final DTE-01): FacturaLlama espera precio unitario NETO (SIN IVA) y le suma el 13%
                 formattedItems = enrichedVRItems.map(it => ({
                     type: it.itemType,
-                    internalCode: it.code,
+                    internalCode: String(it.code || '').trim().slice(0, 25),
                     description: it.desc,
                     quantity: it.qty,
                     unitPrice: parseFloat(((it.grossLine / it.qty) / 1.13).toFixed(4)),
@@ -1453,7 +1453,7 @@ export function renderVentaRapida(container) {
                     const lineNet = a.allocated / 100;
                     return {
                         type: a.it.itemType,
-                        internalCode: a.it.code,
+                        internalCode: String(a.it.code || '').trim().slice(0, 25),
                         description: a.it.desc,
                         quantity: a.it.qty,
                         unitPrice: parseFloat((lineNet / a.it.qty).toFixed(4)),

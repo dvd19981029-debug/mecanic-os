@@ -785,7 +785,7 @@ export function openEmitNcDteModal(dteId, presId) {
                 const unitPrice = preciosConIva ? parseFloat((rawPrice / 1.13).toFixed(4)) : rawPrice;
                 return {
                     type: "BIENES",
-                    internalCode: String(prodId || '').trim(),
+                    internalCode: String(prodId || '').trim().slice(0, 25),
                     description: `Ajuste/Devolución NC: ${desc}`.substring(0, 1000),
                     quantity: qty,
                     unitPrice: unitPrice,
@@ -800,7 +800,7 @@ export function openEmitNcDteModal(dteId, presId) {
                 const unitPrice = preciosConIva ? parseFloat((rawPrice / 1.13).toFixed(4)) : rawPrice;
                 return {
                     type: "SERVICIOS",
-                    internalCode: String(item['ID_ManoObra'] || item.id || '').trim(),
+                    internalCode: String(item['ID_ManoObra'] || item.id || '').trim().slice(0, 25),
                     description: `Ajuste/Devolución NC: ${desc}`.substring(0, 1000),
                     quantity: qty,
                     unitPrice: unitPrice,
