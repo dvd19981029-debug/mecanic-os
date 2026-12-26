@@ -4,7 +4,7 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     safe
-} from '../../../app.js?v=101';
+} from '../../../app.js?v=102';
 import {
     showToast,
     getBackendUrl

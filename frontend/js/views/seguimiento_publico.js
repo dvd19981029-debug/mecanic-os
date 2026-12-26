@@ -3,7 +3,7 @@
  * Ruta pública sin login: #seguimiento?t=<token>
  */
 
-import { getWorkshopConfig, getBudgetGrandTotal } from '../../app.js?v=101';
+import { getWorkshopConfig, getBudgetGrandTotal } from '../../app.js?v=102';
 import { escapeHtml } from '../utils.js?v=72';
 
 function generateSecureToken() {

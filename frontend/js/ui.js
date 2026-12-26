@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=101';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=102';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -400,9 +400,9 @@ export function getValidEconomicActivityCode(val) {
     return '45201';
 }
 
-// Announcement modal: Portal del Cliente (15-day free trial)
-const FEATURE_ANNOUNCE_PREFIX = 'mecanic_os_announce_portal_cliente_v1';
-const FEATURE_ANNOUNCE_END_MS = new Date('2027-01-07T23:59:59-06:00').getTime();
+// Announcement modal: Agenda y Citas Online (15-day free trial)
+const FEATURE_ANNOUNCE_PREFIX = 'mecanic_os_announce_citas_online_v1';
+const FEATURE_ANNOUNCE_END_MS = new Date('2027-01-10T23:59:59-06:00').getTime();
 const FEATURE_ANNOUNCE_HOURS = [9, 13, 15]; // 9:00 AM, 1:00 PM (13:00), 3:00 PM (15:00)
 let _featureAnnounceSchedulerStarted = false;
 
@@ -469,33 +469,33 @@ export function maybeShowNewFeatureAnnouncement(options = {}) {
                     <img src="assets/mecanic-os-icon.png" alt="Mecanic OS" style="width:46px; height:46px; border-radius:14px; object-fit:cover; box-shadow:0 8px 16px -6px rgba(40,85,214,0.4); flex-shrink:0;">
                     <div>
                         <span style="display:inline-block; padding:0.18rem 0.6rem; border-radius:999px; background:#e3ebff; color:#2855d6; font-size:0.68rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase;">Nueva Función · 15 Días Gratis</span>
-                        <h2 style="margin:0.25rem 0 0; font-size:1.22rem; line-height:1.2; color:#182132;">Portal del Cliente: Firma Digital y Rastreo en Vivo</h2>
+                        <h2 style="margin:0.25rem 0 0; font-size:1.22rem; line-height:1.2; color:#182132;">Agenda y Citas Online para tu Taller</h2>
                     </div>
                 </div>
                 <button type="button" id="close-feature-announce-x" class="close-modal-btn" aria-label="Cerrar">&times;</button>
             </div>
 
             <p style="margin:0 0 0.95rem; font-size:0.9rem; color:#4b5563; line-height:1.45;">
-                Ahora tus clientes pueden revisar el diagnóstico de su vehículo, <strong>aprobar y firmar presupuestos con el dedo</strong> desde su celular y ver el avance de su reparación en tiempo real, sin instalar nada ni crear contraseñas.
+                Ahora tus clientes pueden <strong>agendar su cita solos desde el celular</strong> las 24 horas y tú gestionas todo el calendario del taller en tiempo real, sin llamadas ni citas duplicadas.
             </p>
 
             <div style="display:grid; gap:0.55rem; margin-bottom:1rem;">
                 <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
+                    <i class="fa-solid fa-calendar-check" style="color:#2855d6; font-size:1.1rem; margin-top:0.1rem;"></i>
+                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
+                        <strong>Link público de reservas 24/7:</strong> compártelo en tu bio de Instagram, Facebook o WhatsApp para que el cliente elija día, hora y servicio según tu disponibilidad real.
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
+                    <i class="fa-solid fa-sliders" style="color:#0f7a53; font-size:1.05rem; margin-top:0.1rem;"></i>
+                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
+                        <strong>Horarios y cupos a tu medida:</strong> define días laborales, horario de atención, cuántos vehículos aceptas por hora y tu lista de servicios.
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
                     <i class="fa-brands fa-whatsapp" style="color:#16a34a; font-size:1.15rem; margin-top:0.1rem;"></i>
                     <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
-                        <strong>Diagnóstico y presupuesto por WhatsApp:</strong> incluye el semáforo de 21 puntos, hallazgos, fotos y detalle de repuestos/mano de obra.
-                    </div>
-                </div>
-                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
-                    <i class="fa-solid fa-pen-nib" style="color:#2855d6; font-size:1.05rem; margin-top:0.1rem;"></i>
-                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
-                        <strong>Aprobación y firma digital en PDF:</strong> el cliente marca qué trabajos autoriza, firma en pantalla y su firma sale automáticamente al imprimir o descargar el PDF.
-                    </div>
-                </div>
-                <div style="display:flex; gap:0.65rem; align-items:flex-start; padding:0.7rem 0.85rem; border-radius:16px; background:#eef1f7;">
-                    <i class="fa-solid fa-shield-halved" style="color:#0f7a53; font-size:1.05rem; margin-top:0.1rem;"></i>
-                    <div style="font-size:0.84rem; color:#1f2a3d; line-height:1.35;">
-                        <strong>Rastreo en vivo y seguridad:</strong> el estado avanza solo con tu taller, protegido con los últimos 4 dígitos del teléfono del cliente y vigencia de 7 días.
+                        <strong>Confirmación por WhatsApp e ingreso en 1 clic:</strong> confirma o recuerda citas por WhatsApp y recibe el vehículo en taller creando automáticamente cliente y auto.
                     </div>
                 </div>
             </div>
@@ -503,26 +503,26 @@ export function maybeShowNewFeatureAnnouncement(options = {}) {
             <div style="padding:0.8rem 0.95rem; border-radius:16px; background:#ffffff; border:1.5px solid rgba(40,85,214,0.16); margin-bottom:1rem;">
                 <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2855d6; margin-bottom:0.45rem;">¿Cómo usarlo?</div>
                 <ol style="margin:0; padding-left:1.15rem; font-size:0.84rem; color:#334155; display:grid; gap:0.3rem; line-height:1.35;">
-                    <li>Entra a <strong>Presupuestos</strong> y haz clic en <strong>⋯ → Link Cliente</strong> en cualquier cotización.</li>
-                    <li>Toca <strong>Enviar por WhatsApp</strong> (el mensaje y el enlace ya van listos).</li>
-                    <li>Mira la columna <strong>Aprob. Cliente</strong>: cuando aparezca <strong>✓ Aprobado</strong>, haz clic para ver su firma y pasarlo a reparación.</li>
+                    <li>Entra a <strong>Agenda / Citas</strong> en el menú lateral (si no lo ves, actívalo en <strong>Ajustes → Permisos por Rol</strong>).</li>
+                    <li>Haz clic en <strong>Horarios</strong> para definir tus días y cupos por hora, y copia tu <strong>Link de Reservas</strong>.</li>
+                    <li>Cuando llegue una reserva, confírmala por WhatsApp y usa <strong>Recibir en Taller</strong> al llegar el cliente.</li>
                 </ol>
             </div>
 
             <div style="padding:0.7rem 0.9rem; border-radius:14px; background:#e6f7ef; color:#0f7a53; font-size:0.84rem; font-weight:700; text-align:center; margin-bottom:1rem;">
-                <i class="fa-solid fa-gift"></i> ¡Pruébala totalmente gratis durante 15 días en todos tus presupuestos!
+                <i class="fa-solid fa-gift"></i> ¡Pruébalo totalmente gratis durante 15 días en tu taller!
             </div>
 
             <div style="display:flex; gap:0.6rem; justify-content:flex-end; flex-wrap:wrap;">
                 <button type="button" id="btn-feature-announce-later" class="btn btn-secondary">Entendido</button>
-                ${isLoggedIn ? '<button type="button" id="btn-feature-announce-try" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Ir a Presupuestos y probarlo</button>' : ''}
+                ${isLoggedIn ? '<button type="button" id="btn-feature-announce-try" class="btn btn-primary"><i class="fa-solid fa-calendar-check"></i> Ir a Agenda / Citas y probarlo</button>' : ''}
             </div>
         </div>
     `;
 
     document.body.appendChild(modal);
 
-    const dismiss = (goToBudgets) => {
+    const dismiss = (goToTarget) => {
         try {
             if (isLoggedIn) {
                 localStorage.setItem(slotKey, '1');
@@ -531,8 +531,8 @@ export function maybeShowNewFeatureAnnouncement(options = {}) {
             }
         } catch (_) {}
         modal.remove();
-        if (goToBudgets) {
-            window.location.hash = 'presupuestos';
+        if (goToTarget) {
+            window.location.hash = 'citas';
         }
     };
 
