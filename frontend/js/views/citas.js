@@ -357,29 +357,42 @@ export function renderCitas(container) {
         const cleanPlaca = String(cita.placa || '').trim().toUpperCase();
         const cleanPhone = String(cita.clienteTelefono || '').replace(/\D/g, '');
         const cleanDui = String(cita.clienteDui || '').replace(/\D/g, '');
-        const cleanName = String(cita.clienteNombre || '').trim().toLowerCase();
 
-        const client = clientes.find(cl =>
-            (cleanDui && String(cl['Num Doc'] || cl.DUI || '').replace(/\D/g, '') === cleanDui)
-            || (cleanPhone && String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone)
-            || (cleanName && String(cl.Nombre || '').trim().toLowerCase() === cleanName)
-        ) || null;
+        let client = null;
+        let matchedBy = null;
+
+        if (cleanDui) {
+            client = clientes.find(cl => String(cl['Num Doc'] || cl.DUI || '').replace(/\D/g, '') === cleanDui) || null;
+            if (client) matchedBy = 'DUI';
+        }
+        if (!client && cleanPhone) {
+            client = clientes.find(cl => String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone) || null;
+            if (client) matchedBy = 'Teléfono';
+        }
 
         const vehicle = cleanPlaca
             ? (vehiculos.find(v => String(v.Placas || v.Placa || '').trim().toUpperCase() === cleanPlaca) || null)
             : null;
 
-        return { client, vehicle };
+        return { client, matchedBy, vehicle };
     }
 
-    function upsertClientAndVehicleFromCita(payload) {
+    function upsertClientAndVehicleFromCita(payload, opts = {}) {
         db.clientes = db.clientes || [];
         db.vehiculos = db.vehiculos || [];
-        const { client: existingClient, vehicle: existingVehicle } = findExistingClientAndVehicle(payload);
+        const { client: matchedClient, vehicle: existingVehicle } = findExistingClientAndVehicle(payload);
 
-        let client = existingClient;
+        let client = null;
         let createdClient = false;
         let createdVehicle = false;
+
+        if (opts.forceNewClient) {
+            client = null;
+        } else if (opts.linkClientCode) {
+            client = db.clientes.find(cl => cl.Codigo_Cliente === opts.linkClientCode) || matchedClient;
+        } else {
+            client = matchedClient;
+        }
 
         if (!client && payload.clienteNombre) {
             const code = 'CLIENT-CS-' + Math.floor(1000000 + Math.random() * 8999999);
@@ -428,15 +441,38 @@ export function renderCitas(container) {
         const old = document.getElementById('citas-confirm-modal');
         if (old) old.remove();
 
-        const { client: existingClient, vehicle: existingVehicle } = findExistingClientAndVehicle(cita);
-        const bothExist = !!(existingClient && (existingVehicle || !cita.placa));
+        const { client: existingClient, matchedBy, vehicle: existingVehicle } = findExistingClientAndVehicle(cita);
         const parts = String(cita.vehiculoDesc || '').trim().split(/\s+/);
         const preMarca = cita.marca || parts[0] || '';
         const preModelo = cita.modelo || parts.slice(1).join(' ') || '';
 
-        const statusHint = bothExist
-            ? `<div style="padding:0.6rem 0.85rem; border-radius:14px; background:#e6f7ef; color:#0f7a53; font-size:0.82rem; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Este cliente y vehículo ya están registrados en tu directorio.</div>`
-            : `<div style="padding:0.6rem 0.85rem; border-radius:14px; background:#e3ebff; color:#2855d6; font-size:0.82rem; font-weight:700;"><i class="fa-solid fa-user-plus"></i> ${!existingClient && !existingVehicle ? 'Ni el cliente ni el vehículo están registrados aún.' : (!existingClient ? 'El cliente aún no está registrado.' : 'El cliente ya existe; falta registrar este vehículo.')}</div>`;
+        const matchBlockHtml = existingClient
+            ? `
+                <div style="padding:0.75rem 0.9rem; border-radius:16px; background:#e6f7ef; border:1.5px solid rgba(15,122,83,0.22); display:grid; gap:0.5rem;">
+                    <div style="font-size:0.8rem; font-weight:800; color:#0f7a53;">
+                        <i class="fa-solid fa-user-check"></i> Posible cliente existente (coincidencia por ${escapeHtml(matchedBy)})
+                    </div>
+                    <div style="font-size:0.84rem; color:#182132; background:#ffffff; padding:0.55rem 0.75rem; border-radius:12px;">
+                        <strong>${escapeHtml(existingClient.Nombre || '')}</strong>
+                        <div style="font-size:0.78rem; color:#5a667a; margin-top:0.12rem;">
+                            Tel: ${escapeHtml(existingClient['Telefono 1 '] || existingClient.Telefono || 'N/A')} · DUI: ${escapeHtml(existingClient['Num Doc'] || existingClient.DUI || 'N/A')}
+                        </div>
+                    </div>
+                    <div style="display:grid; gap:0.35rem; font-size:0.83rem; font-weight:700; color:#1f2a3d;">
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                            <input type="radio" name="cfm-client-mode" value="link" checked style="width:16px; height:16px; min-width:16px; padding:0; margin:0; box-shadow:none; accent-color:#0f7a53;">
+                            Vincular a este cliente existente${existingVehicle ? ' (vehículo ya registrado)' : ' y registrar el vehículo si falta'}
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                            <input type="radio" name="cfm-client-mode" value="new" style="width:16px; height:16px; min-width:16px; padding:0; margin:0; box-shadow:none; accent-color:#2855d6;">
+                            Crear un cliente nuevo aparte con los datos de la cita
+                        </label>
+                    </div>
+                </div>
+            `
+            : `<div style="padding:0.6rem 0.85rem; border-radius:14px; background:#e3ebff; color:#2855d6; font-size:0.82rem; font-weight:700;"><i class="fa-solid fa-user-plus"></i> No se encontró cliente con ese DUI o teléfono. Puedes crearlo ahora junto con su vehículo.</div>`;
+
+        const showFieldsInitially = !existingClient || !existingVehicle;
 
         const modal = document.createElement('div');
         modal.id = 'citas-confirm-modal';
@@ -453,22 +489,22 @@ export function renderCitas(container) {
                         <strong>${escapeHtml(cita.fecha || '')} · ${escapeHtml(formatHourPretty(cita.hora))}</strong> — ${escapeHtml(cita.servicio || 'Servicio')}
                     </div>
 
-                    ${statusHint}
+                    ${matchBlockHtml}
 
                     <label style="display:flex; align-items:center; gap:0.55rem; font-weight:700; font-size:0.88rem; cursor:pointer;">
-                        <input type="checkbox" id="confirm-create-records" ${bothExist ? '' : 'checked'} style="width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6;">
-                        Crear cliente y vehículo en el sistema con estos datos
+                        <input type="checkbox" id="confirm-create-records" checked style="width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6;">
+                        ${existingClient ? 'Guardar / vincular datos del cliente y vehículo ahora' : 'Crear cliente y vehículo en el sistema con estos datos'}
                     </label>
 
-                    <div id="confirm-records-fields" style="display:${bothExist ? 'none' : 'grid'}; gap:0.65rem; padding:0.85rem; border-radius:18px; background:#f5f7fb; border:1px solid rgba(154,165,188,0.25);">
+                    <div id="confirm-records-fields" style="display:${showFieldsInitially ? 'grid' : 'none'}; gap:0.65rem; padding:0.85rem; border-radius:18px; background:#f5f7fb; border:1px solid rgba(154,165,188,0.25);">
                         <div class="form-row">
                             <div class="form-group" style="margin:0;">
                                 <label>Nombre del cliente *</label>
-                                <input type="text" id="cfm-nombre" value="${escapeHtml(cita.clienteNombre || '')}" ${bothExist ? '' : 'required'}>
+                                <input type="text" id="cfm-nombre" value="${escapeHtml(cita.clienteNombre || '')}" ${showFieldsInitially ? 'required' : ''}>
                             </div>
                             <div class="form-group" style="margin:0;">
                                 <label>Teléfono / WhatsApp *</label>
-                                <input type="tel" id="cfm-tel" value="${escapeHtml(cita.clienteTelefono || '')}" ${bothExist ? '' : 'required'}>
+                                <input type="tel" id="cfm-tel" value="${escapeHtml(cita.clienteTelefono || '')}" ${showFieldsInitially ? 'required' : ''}>
                             </div>
                         </div>
                         <div class="form-row">
@@ -478,7 +514,7 @@ export function renderCitas(container) {
                             </div>
                             <div class="form-group" style="margin:0;">
                                 <label>Placas *</label>
-                                <input type="text" id="cfm-placa" value="${escapeHtml(cita.placa || '')}" style="text-transform:uppercase;" ${bothExist ? '' : 'required'}>
+                                <input type="text" id="cfm-placa" value="${escapeHtml(cita.placa || '')}" style="text-transform:uppercase;" ${showFieldsInitially ? 'required' : ''}>
                             </div>
                         </div>
                         <div class="form-row">
@@ -521,14 +557,18 @@ export function renderCitas(container) {
 
         const cbCreate = modal.querySelector('#confirm-create-records');
         const fieldsBox = modal.querySelector('#confirm-records-fields');
-        cbCreate.addEventListener('change', () => {
+        const syncFieldsVisibility = () => {
             const on = cbCreate.checked;
-            fieldsBox.style.display = on ? 'grid' : 'none';
+            const mode = modal.querySelector('input[name="cfm-client-mode"]:checked')?.value || 'new';
+            const showBox = on && (mode === 'new' || !existingVehicle);
+            fieldsBox.style.display = showBox ? 'grid' : 'none';
             ['#cfm-nombre', '#cfm-tel', '#cfm-placa'].forEach(sel => {
                 const el = modal.querySelector(sel);
-                if (el) el.required = on;
+                if (el) el.required = showBox;
             });
-        });
+        };
+        cbCreate.addEventListener('change', syncFieldsVisibility);
+        modal.querySelectorAll('input[name="cfm-client-mode"]').forEach(r => r.addEventListener('change', syncFieldsVisibility));
 
         modal.querySelector('#citas-confirm-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -536,6 +576,7 @@ export function renderCitas(container) {
             subBtn.disabled = true;
 
             const shouldCreate = cbCreate.checked;
+            const selectedMode = modal.querySelector('input[name="cfm-client-mode"]:checked')?.value || 'new';
             const updatedPayload = shouldCreate ? {
                 clienteNombre: modal.querySelector('#cfm-nombre').value.trim(),
                 clienteTelefono: modal.querySelector('#cfm-tel').value.trim(),
@@ -568,10 +609,14 @@ export function renderCitas(container) {
 
                 let toastMsg = 'Cita confirmada';
                 if (shouldCreate && updatedPayload) {
-                    const res = upsertClientAndVehicleFromCita({ ...cita, ...updatedPayload });
+                    const upsertOpts = existingClient
+                        ? (selectedMode === 'link' ? { linkClientCode: existingClient.Codigo_Cliente } : { forceNewClient: true })
+                        : { forceNewClient: true };
+                    const res = upsertClientAndVehicleFromCita({ ...cita, ...updatedPayload }, upsertOpts);
                     if (res.createdClient && res.createdVehicle) toastMsg = 'Cita confirmada · Cliente y vehículo creados';
-                    else if (res.createdClient) toastMsg = 'Cita confirmada · Cliente creado';
-                    else if (res.createdVehicle) toastMsg = 'Cita confirmada · Vehículo agregado al cliente';
+                    else if (res.createdClient) toastMsg = 'Cita confirmada · Cliente nuevo creado';
+                    else if (res.createdVehicle) toastMsg = 'Cita confirmada · Vehículo vinculado al cliente';
+                    else if (existingClient && selectedMode === 'link') toastMsg = 'Cita confirmada · Vinculada al cliente existente';
                 }
 
                 showToast(toastMsg, 'success');
