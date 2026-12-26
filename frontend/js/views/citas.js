@@ -109,8 +109,120 @@ export function renderCitas(container) {
     }
 
     let allBookings = [];
+    let viewMode = 'calendario'; // 'calendario' | 'lista'
     let rangeFilter = 'semana'; // 'hoy' | 'manana' | 'semana' | 'todas'
     let statusFilter = 'todas';
+    const _initNow = new Date();
+    let calYear = _initNow.getFullYear();
+    let calMonth = _initNow.getMonth();
+    let selectedDateStr = formatYMD(_initNow);
+
+    if (!document.getElementById('citas-calendar-styles')) {
+        const st = document.createElement('style');
+        st.id = 'citas-calendar-styles';
+        st.textContent = `
+            .citas-cal-layout {
+                display: grid;
+                grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+                gap: 1.15rem;
+                align-items: start;
+            }
+            @media (max-width: 980px) {
+                .citas-cal-layout { grid-template-columns: 1fr; }
+            }
+            .citas-cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                gap: 0.45rem;
+            }
+            .citas-cal-dow {
+                text-align: center;
+                font-size: 0.7rem;
+                font-weight: 800;
+                letter-spacing: 0.05em;
+                color: #6b778d;
+                padding: 0.35rem 0;
+                text-transform: uppercase;
+            }
+            .citas-cal-cell {
+                min-height: 86px;
+                padding: 0.45rem 0.42rem;
+                border-radius: 16px;
+                background: #f5f7fb;
+                border: 1.5px solid rgba(176, 184, 200, 0.25);
+                box-shadow: inset 1px 1px 2px rgba(255,255,255,0.9), 2px 3px 6px rgba(176,184,200,0.22);
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+                text-align: left;
+                width: 100%;
+                min-width: 0;
+            }
+            .citas-cal-cell:hover {
+                transform: translateY(-2px);
+                background: #ffffff;
+                box-shadow: 0 8px 16px -6px rgba(40,85,214,0.2);
+            }
+            .citas-cal-cell.is-outside {
+                opacity: 0.42;
+                background: #eef1f7;
+                box-shadow: none;
+            }
+            .citas-cal-cell.is-offday:not(.is-outside) {
+                background: #eef1f6;
+                border-style: dashed;
+            }
+            .citas-cal-cell.is-selected {
+                background: #ffffff;
+                border: 2px solid #2855d6;
+                box-shadow: 0 10px 22px -8px rgba(40,85,214,0.35), inset 1px 1px 3px rgba(255,255,255,0.95);
+            }
+            .citas-cal-daynum {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: #1c2434;
+            }
+            .citas-cal-cell.is-today .citas-cal-daynum {
+                background: linear-gradient(135deg, #2855d6, #3b6ef0);
+                color: #ffffff;
+                box-shadow: 0 4px 10px -2px rgba(40,85,214,0.55);
+            }
+            .citas-cal-pill {
+                font-size: 0.67rem;
+                font-weight: 700;
+                padding: 0.14rem 0.36rem;
+                border-radius: 8px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                line-height: 1.25;
+            }
+            .citas-cal-pill.st-solicitada { background: #fef3c7; color: #b45309; }
+            .citas-cal-pill.st-confirmada { background: #dcfce7; color: #15803d; }
+            .citas-cal-pill.st-en_taller { background: #dbeafe; color: #1d4ed8; }
+            .citas-cal-pill.st-cancelada { background: #fee2e2; color: #b91c1c; text-decoration: line-through; }
+            .citas-day-panel {
+                padding: 1.05rem;
+                border-radius: 22px;
+                background: #f5f7fb;
+                border: 1.5px solid rgba(176, 184, 200, 0.25);
+                box-shadow: inset 1px 1px 3px rgba(255,255,255,0.9), 4px 6px 14px rgba(176,184,200,0.28);
+            }
+            @media (max-width: 600px) {
+                .citas-cal-cell { min-height: 62px; padding: 0.3rem 0.25rem; border-radius: 12px; }
+                .citas-cal-pill { display: none; }
+            }
+        `;
+        document.head.appendChild(st);
+    }
 
     container.innerHTML = `
         <div class="glass-card" style="margin-bottom: 1.25rem;">
@@ -131,11 +243,17 @@ export function renderCitas(container) {
 
         <div class="glass-card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;" id="citas-range-tabs">
-                    <button type="button" class="btn btn-secondary" data-range="hoy">Hoy</button>
-                    <button type="button" class="btn btn-secondary" data-range="manana">Mañana</button>
-                    <button type="button" class="btn btn-primary" data-range="semana">Próximos 7 días</button>
-                    <button type="button" class="btn btn-secondary" data-range="todas">Todas</button>
+                <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+                    <div id="citas-view-tabs" style="display:inline-flex; gap:0.3rem; padding:0.25rem; border-radius:16px; background:#eef1f7; box-shadow:inset 2px 2px 5px rgba(176,184,200,0.45), inset -2px -2px 5px rgba(255,255,255,0.85);">
+                        <button type="button" class="btn btn-primary" data-view="calendario" style="padding:0.38rem 0.85rem; font-size:0.82rem;"><i class="fa-regular fa-calendar-days"></i> Calendario</button>
+                        <button type="button" class="btn btn-secondary" data-view="lista" style="padding:0.38rem 0.85rem; font-size:0.82rem; box-shadow:none; background:transparent;"><i class="fa-solid fa-list"></i> Lista</button>
+                    </div>
+                    <div style="display:none; gap:0.4rem; flex-wrap:wrap;" id="citas-range-tabs">
+                        <button type="button" class="btn btn-secondary" data-range="hoy">Hoy</button>
+                        <button type="button" class="btn btn-secondary" data-range="manana">Mañana</button>
+                        <button type="button" class="btn btn-primary" data-range="semana">Próximos 7 días</button>
+                        <button type="button" class="btn btn-secondary" data-range="todas">Todas</button>
+                    </div>
                 </div>
                 <div style="min-width: 190px;">
                     <select id="citas-status-filter" style="width:100%;">
@@ -156,112 +274,49 @@ export function renderCitas(container) {
         </div>
     `;
 
-    function renderKpisAndList() {
-        const now = new Date();
-        const todayStr = formatYMD(now);
-        const tomorrowStr = formatYMD(new Date(now.getTime() + 86400000));
-        const weekEndStr = formatYMD(new Date(now.getTime() + 7 * 86400000));
+    const badgeFor = (st) => {
+        if (st === 'solicitada') return '<span class="badge-tag badge-warning">Solicitada</span>';
+        if (st === 'confirmada') return '<span class="badge-tag badge-primary">Confirmada</span>';
+        if (st === 'en_taller') return '<span class="badge-tag badge-success">En Taller</span>';
+        if (st === 'cancelada') return '<span class="badge-tag badge-danger">Cancelada</span>';
+        return `<span class="badge-tag">${escapeHtml(st || '')}</span>`;
+    };
 
-        const activeBookings = allBookings.filter(b => b.estado !== 'cancelada');
-        const countHoy = activeBookings.filter(b => b.fecha === todayStr).length;
-        const countManana = activeBookings.filter(b => b.fecha === tomorrowStr).length;
-        const countSolicitadas = allBookings.filter(b => b.estado === 'solicitada').length;
-        const countConfirmadas = allBookings.filter(b => b.estado === 'confirmada' && b.fecha >= todayStr).length;
-
-        const kpiEl = document.getElementById('citas-kpi-strip');
-        if (kpiEl) {
-            kpiEl.innerHTML = `
-                <div style="padding:0.85rem 1rem; border-radius:18px; background:#eef1f7;">
-                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#6b778d;">Citas Hoy</div>
-                    <div style="font-size:1.55rem; font-weight:800; color:#2855d6;">${countHoy}</div>
-                </div>
-                <div style="padding:0.85rem 1rem; border-radius:18px; background:#fef3c7;">
-                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#b45309;">Por Confirmar</div>
-                    <div style="font-size:1.55rem; font-weight:800; color:#b45309;">${countSolicitadas}</div>
-                </div>
-                <div style="padding:0.85rem 1rem; border-radius:18px; background:#e6f7ef;">
-                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#0f7a53;">Confirmadas</div>
-                    <div style="font-size:1.55rem; font-weight:800; color:#0f7a53;">${countConfirmadas}</div>
-                </div>
-                <div style="padding:0.85rem 1rem; border-radius:18px; background:#eef1f7;">
-                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#6b778d;">Para Mañana</div>
-                    <div style="font-size:1.55rem; font-weight:800; color:#182132;">${countManana}</div>
-                </div>
-            `;
-        }
-
-        const filtered = allBookings.filter(b => {
-            if (statusFilter !== 'todas' && b.estado !== statusFilter) return false;
-            if (rangeFilter === 'hoy') return b.fecha === todayStr;
-            if (rangeFilter === 'manana') return b.fecha === tomorrowStr;
-            if (rangeFilter === 'semana') return b.fecha >= todayStr && b.fecha <= weekEndStr;
-            return true;
-        }).sort((a, b) => {
-            const ka = `${a.fecha || ''} ${a.hora || ''}`;
-            const kb = `${b.fecha || ''} ${b.hora || ''}`;
-            return ka.localeCompare(kb);
-        });
-
-        const listEl = document.getElementById('citas-list-container');
-        if (!listEl) return;
-
-        if (!filtered.length) {
-            listEl.innerHTML = `
-                <div style="text-align:center; padding:2.5rem 1rem; color:var(--text-secondary);">
-                    <i class="fa-regular fa-calendar" style="font-size:2.2rem; opacity:0.45; margin-bottom:0.65rem; display:block;"></i>
-                    <p style="margin:0; font-weight:600;">No hay citas para este filtro.</p>
-                    <p style="margin:0.35rem 0 0; font-size:0.84rem;">Comparte tu <strong>Link de Reservas</strong> o agenda una manualmente con <strong>+ Nueva Cita</strong>.</p>
-                </div>
-            `;
-            return;
-        }
-
-        const badgeFor = (st) => {
-            if (st === 'solicitada') return '<span class="badge-tag badge-warning">Solicitada</span>';
-            if (st === 'confirmada') return '<span class="badge-tag badge-primary">Confirmada</span>';
-            if (st === 'en_taller') return '<span class="badge-tag badge-success">En Taller</span>';
-            if (st === 'cancelada') return '<span class="badge-tag badge-danger">Cancelada</span>';
-            return `<span class="badge-tag">${escapeHtml(st || '')}</span>`;
-        };
-
-        listEl.innerHTML = `
-            <div style="display:grid; gap:0.75rem;">
-                ${filtered.map(c => {
-                    const confirmMsg = `Hola ${c.clienteNombre}, confirmamos tu cita en ${wsName} para el ${c.fecha} a las ${formatHourPretty(c.hora)} (${c.servicio}, placa ${c.placa || 'N/A'}). ¡Te esperamos!`;
-                    const remindMsg = `Hola ${c.clienteNombre}, te recordamos tu cita en ${wsName} el ${c.fecha} a las ${formatHourPretty(c.hora)} para tu vehículo ${c.placa || ''} (${c.servicio}).`;
-                    return `
-                        <div style="padding:1rem 1.1rem; border-radius:20px; background:#ffffff; border:1.5px solid rgba(154,165,188,0.22); display:flex; justify-content:space-between; align-items:center; gap:0.9rem; flex-wrap:wrap;">
-                            <div style="display:flex; align-items:center; gap:0.9rem; min-width:0; flex:1 1 280px;">
-                                <div style="min-width:86px; text-align:center; padding:0.55rem 0.5rem; border-radius:15px; background:#e3ebff; color:#2855d6;">
-                                    <div style="font-size:0.72rem; font-weight:700;">${escapeHtml(c.fecha || '')}</div>
-                                    <div style="font-size:0.95rem; font-weight:800;">${escapeHtml(formatHourPretty(c.hora))}</div>
-                                </div>
-                                <div style="min-width:0;">
-                                    <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
-                                        <strong style="font-size:0.98rem; color:#182132;">${escapeHtml(c.clienteNombre || 'Cliente')}</strong>
-                                        <span class="badge-tag badge-primary" style="font-family:monospace;">${escapeHtml(c.placa || 'S/P')}</span>
-                                        ${badgeFor(c.estado)}
-                                        ${c.origen === 'online' ? '<span style="font-size:0.68rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px; background:#eef1f7; color:#2855d6;">Online</span>' : ''}
-                                    </div>
-                                    <div style="font-size:0.84rem; color:#4b5563; margin-top:0.2rem;">
-                                        <strong>${escapeHtml(c.servicio || 'Servicio')}</strong>${c.vehiculoDesc ? ` · ${escapeHtml(c.vehiculoDesc)}` : ''}${c.clienteTelefono ? ` · Tel: ${escapeHtml(c.clienteTelefono)}` : ''}
-                                    </div>
-                                    ${c.notas ? `<div style="font-size:0.8rem; color:#6b778d; margin-top:0.15rem;">"${escapeHtml(c.notas)}"</div>` : ''}
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                                ${c.estado === 'solicitada' ? `<button type="button" class="btn btn-primary btn-cita-confirm" data-id="${escapeHtml(c.id)}" data-wa="${escapeHtml(buildWaLink(c.clienteTelefono, confirmMsg))}" style="background:#16a34a; border:none; padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-brands fa-whatsapp"></i> Confirmar</button>` : ''}
-                                ${c.estado === 'confirmada' ? `<a href="${escapeHtml(buildWaLink(c.clienteTelefono, remindMsg))}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem; color:#0f7a53; text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> Recordar</a>` : ''}
-                                ${(c.estado === 'solicitada' || c.estado === 'confirmada') ? `<button type="button" class="btn btn-primary btn-cita-receive" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-solid fa-car-side"></i> Recibir</button>` : ''}
-                                ${c.estado !== 'cancelada' && c.estado !== 'en_taller' ? `<button type="button" class="btn btn-secondary btn-cita-cancel" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.65rem; font-size:0.78rem; color:#dc2626;" title="Cancelar cita"><i class="fa-solid fa-xmark"></i></button>` : ''}
-                            </div>
+    function renderBookingCardHtml(c, compact = false) {
+        const confirmMsg = `Hola ${c.clienteNombre}, confirmamos tu cita en ${wsName} para el ${c.fecha} a las ${formatHourPretty(c.hora)} (${c.servicio}, placa ${c.placa || 'N/A'}). ¡Te esperamos!`;
+        const remindMsg = `Hola ${c.clienteNombre}, te recordamos tu cita en ${wsName} el ${c.fecha} a las ${formatHourPretty(c.hora)} para tu vehículo ${c.placa || ''} (${c.servicio}).`;
+        return `
+            <div style="padding:${compact ? '0.85rem 0.95rem' : '1rem 1.1rem'}; border-radius:18px; background:#ffffff; border:1.5px solid rgba(154,165,188,0.22); box-shadow:0 4px 12px -6px rgba(24,33,50,0.12); display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:0.8rem; min-width:0; flex:1 1 220px;">
+                    <div style="min-width:${compact ? '72px' : '86px'}; text-align:center; padding:0.5rem 0.45rem; border-radius:14px; background:#e3ebff; color:#2855d6;">
+                        ${compact ? '' : `<div style="font-size:0.72rem; font-weight:700;">${escapeHtml(c.fecha || '')}</div>`}
+                        <div style="font-size:${compact ? '0.86rem' : '0.95rem'}; font-weight:800;">${escapeHtml(formatHourPretty(c.hora))}</div>
+                    </div>
+                    <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                            <strong style="font-size:0.95rem; color:#182132;">${escapeHtml(c.clienteNombre || 'Cliente')}</strong>
+                            <span class="badge-tag badge-primary" style="font-family:monospace;">${escapeHtml(c.placa || 'S/P')}</span>
+                            ${badgeFor(c.estado)}
+                            ${c.origen === 'online' ? '<span style="font-size:0.68rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px; background:#eef1f7; color:#2855d6;">Online</span>' : ''}
                         </div>
-                    `;
-                }).join('')}
+                        <div style="font-size:0.82rem; color:#4b5563; margin-top:0.2rem;">
+                            <strong>${escapeHtml(c.servicio || 'Servicio')}</strong>${c.vehiculoDesc ? ` · ${escapeHtml(c.vehiculoDesc)}` : ''}${c.clienteTelefono ? ` · Tel: ${escapeHtml(c.clienteTelefono)}` : ''}
+                        </div>
+                        ${c.notas ? `<div style="font-size:0.78rem; color:#6b778d; margin-top:0.15rem;">"${escapeHtml(c.notas)}"</div>` : ''}
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                    ${c.estado === 'solicitada' ? `<button type="button" class="btn btn-primary btn-cita-confirm" data-id="${escapeHtml(c.id)}" data-wa="${escapeHtml(buildWaLink(c.clienteTelefono, confirmMsg))}" style="background:#16a34a; border:none; padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-brands fa-whatsapp"></i> Confirmar</button>` : ''}
+                    ${c.estado === 'confirmada' ? `<a href="${escapeHtml(buildWaLink(c.clienteTelefono, remindMsg))}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem; color:#0f7a53; text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> Recordar</a>` : ''}
+                    ${(c.estado === 'solicitada' || c.estado === 'confirmada') ? `<button type="button" class="btn btn-primary btn-cita-receive" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-solid fa-car-side"></i> Recibir</button>` : ''}
+                    ${c.estado !== 'cancelada' && c.estado !== 'en_taller' ? `<button type="button" class="btn btn-secondary btn-cita-cancel" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.65rem; font-size:0.78rem; color:#dc2626;" title="Cancelar cita"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                </div>
             </div>
         `;
+    }
 
-        listEl.querySelectorAll('.btn-cita-confirm').forEach(btn => {
+    function bindBookingCardActions(rootEl) {
+        rootEl.querySelectorAll('.btn-cita-confirm').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-id');
                 const waUrl = btn.getAttribute('data-wa');
@@ -279,7 +334,7 @@ export function renderCitas(container) {
             });
         });
 
-        listEl.querySelectorAll('.btn-cita-cancel').forEach(btn => {
+        rootEl.querySelectorAll('.btn-cita-cancel').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-id');
                 if (!confirm('¿Cancelar esta cita y liberar el horario?')) return;
@@ -296,13 +351,12 @@ export function renderCitas(container) {
             });
         });
 
-        listEl.querySelectorAll('.btn-cita-receive').forEach(btn => {
+        rootEl.querySelectorAll('.btn-cita-receive').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-id');
                 const cita = allBookings.find(x => x.id === id);
                 if (!cita) return;
 
-                // Ensure client & vehicle exist in workshop DB so reception/21-points has them ready
                 db.clientes = db.clientes || [];
                 db.vehiculos = db.vehiculos || [];
                 const cleanPlaca = String(cita.placa || '').trim().toUpperCase();
@@ -352,6 +406,249 @@ export function renderCitas(container) {
             });
         });
     }
+
+    function formatPrettyDateES(ymd) {
+        if (!ymd) return '';
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1);
+        const raw = dt.toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        return raw.charAt(0).toUpperCase() + raw.slice(1);
+    }
+
+    function renderKpisAndList() {
+        const now = new Date();
+        const todayStr = formatYMD(now);
+        const tomorrowStr = formatYMD(new Date(now.getTime() + 86400000));
+        const weekEndStr = formatYMD(new Date(now.getTime() + 7 * 86400000));
+
+        const activeBookings = allBookings.filter(b => b.estado !== 'cancelada');
+        const countHoy = activeBookings.filter(b => b.fecha === todayStr).length;
+        const countManana = activeBookings.filter(b => b.fecha === tomorrowStr).length;
+        const countSolicitadas = allBookings.filter(b => b.estado === 'solicitada').length;
+        const countConfirmadas = allBookings.filter(b => b.estado === 'confirmada' && b.fecha >= todayStr).length;
+
+        const kpiEl = document.getElementById('citas-kpi-strip');
+        if (kpiEl) {
+            kpiEl.innerHTML = `
+                <div style="padding:0.85rem 1rem; border-radius:18px; background:#eef1f7;">
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#6b778d;">Citas Hoy</div>
+                    <div style="font-size:1.55rem; font-weight:800; color:#2855d6;">${countHoy}</div>
+                </div>
+                <div style="padding:0.85rem 1rem; border-radius:18px; background:#fef3c7;">
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#b45309;">Por Confirmar</div>
+                    <div style="font-size:1.55rem; font-weight:800; color:#b45309;">${countSolicitadas}</div>
+                </div>
+                <div style="padding:0.85rem 1rem; border-radius:18px; background:#e6f7ef;">
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#0f7a53;">Confirmadas</div>
+                    <div style="font-size:1.55rem; font-weight:800; color:#0f7a53;">${countConfirmadas}</div>
+                </div>
+                <div style="padding:0.85rem 1rem; border-radius:18px; background:#eef1f7;">
+                    <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#6b778d;">Para Mañana</div>
+                    <div style="font-size:1.55rem; font-weight:800; color:#182132;">${countManana}</div>
+                </div>
+            `;
+        }
+
+        const listEl = document.getElementById('citas-list-container');
+        if (!listEl) return;
+
+        const statusFiltered = allBookings.filter(b => statusFilter === 'todas' || b.estado === statusFilter);
+
+        if (viewMode === 'calendario') {
+            const cfg = { ...DEFAULT_BOOKING_CONFIG, ...(db.config_taller?.booking_config || {}) };
+            const workingDays = Array.isArray(cfg.workingDays) ? cfg.workingDays : DEFAULT_BOOKING_CONFIG.workingDays;
+
+            // Group bookings by YYYY-MM-DD
+            const byDate = {};
+            statusFiltered.forEach(b => {
+                if (!b.fecha) return;
+                if (!byDate[b.fecha]) byDate[b.fecha] = [];
+                byDate[b.fecha].push(b);
+            });
+            Object.values(byDate).forEach(arr => arr.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')));
+
+            const firstOfMonth = new Date(calYear, calMonth, 1);
+            const monthTitleRaw = firstOfMonth.toLocaleDateString('es-SV', { month: 'long', year: 'numeric' });
+            const monthTitle = monthTitleRaw.charAt(0).toUpperCase() + monthTitleRaw.slice(1);
+
+            // Monday-first grid offset (0 = Mon ... 6 = Sun)
+            const startDow = (firstOfMonth.getDay() + 6) % 7;
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+
+            let cellsHtml = '';
+            for (let idx = 0; idx < totalCells; idx++) {
+                const cellDate = new Date(calYear, calMonth, 1 - startDow + idx);
+                const ymd = formatYMD(cellDate);
+                const isOutside = cellDate.getMonth() !== calMonth;
+                const isToday = ymd === todayStr;
+                const isSelected = ymd === selectedDateStr;
+                const isOffDay = !workingDays.includes(cellDate.getDay());
+                const dayItems = byDate[ymd] || [];
+                const activeCount = dayItems.filter(x => x.estado !== 'cancelada').length;
+
+                const pills = dayItems.slice(0, 2).map(it => {
+                    const shortName = String(it.clienteNombre || 'Cliente').trim().split(/\s+/).slice(0, 2).join(' ');
+                    const shortHour = formatHourPretty(it.hora).replace(':00 ', '').toLowerCase();
+                    return `<div class="citas-cal-pill st-${escapeHtml(it.estado || 'solicitada')}" title="${escapeHtml(`${formatHourPretty(it.hora)} · ${it.clienteNombre} · ${it.servicio}`)}">${escapeHtml(shortHour)} ${escapeHtml(shortName)}</div>`;
+                }).join('');
+                const extra = dayItems.length > 2
+                    ? `<div style="font-size:0.66rem; font-weight:800; color:#2855d6; padding-left:0.2rem;">+${dayItems.length - 2} más</div>`
+                    : '';
+
+                const mobileDots = dayItems.length
+                    ? `<div style="display:flex; gap:3px; flex-wrap:wrap; margin-top:auto;">${dayItems.slice(0, 4).map(it => {
+                        const dotColor = it.estado === 'confirmada' ? '#16a34a' : (it.estado === 'en_taller' ? '#2563eb' : (it.estado === 'cancelada' ? '#dc2626' : '#d97706'));
+                        return `<span style="width:6px; height:6px; border-radius:999px; background:${dotColor};"></span>`;
+                    }).join('')}</div>`
+                    : '';
+
+                cellsHtml += `
+                    <button type="button" class="citas-cal-cell ${isOutside ? 'is-outside' : ''} ${isOffDay ? 'is-offday' : ''} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" data-date="${ymd}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <span class="citas-cal-daynum">${cellDate.getDate()}</span>
+                            ${activeCount > 0 ? `<span style="font-size:0.66rem; font-weight:800; padding:0.08rem 0.38rem; border-radius:999px; background:#e3ebff; color:#2855d6;">${activeCount}</span>` : ''}
+                        </div>
+                        ${pills}
+                        ${extra}
+                        ${mobileDots}
+                    </button>
+                `;
+            }
+
+            const selectedDayItems = byDate[selectedDateStr] || [];
+            const dayPanelBody = selectedDayItems.length
+                ? `<div style="display:grid; gap:0.65rem;">${selectedDayItems.map(c => renderBookingCardHtml(c, true)).join('')}</div>`
+                : `
+                    <div style="text-align:center; padding:2rem 0.75rem; color:#6b778d;">
+                        <i class="fa-regular fa-calendar-check" style="font-size:2rem; opacity:0.4; display:block; margin-bottom:0.5rem;"></i>
+                        <div style="font-weight:700; color:#334155; font-size:0.9rem;">Sin citas este día</div>
+                        <div style="font-size:0.8rem; margin-top:0.2rem;">Haz clic en <strong>+ Agendar este día</strong> para registrar una reserva.</div>
+                    </div>
+                `;
+
+            listEl.innerHTML = `
+                <div class="citas-cal-layout">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.8rem;">
+                            <div style="display:flex; align-items:center; gap:0.45rem;">
+                                <button type="button" id="btn-cal-prev" class="btn btn-secondary" style="padding:0.35rem 0.65rem;" aria-label="Mes anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                                <strong style="font-size:1.05rem; min-width:155px; text-align:center; color:#182132;">${escapeHtml(monthTitle)}</strong>
+                                <button type="button" id="btn-cal-next" class="btn btn-secondary" style="padding:0.35rem 0.65rem;" aria-label="Mes siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+                                <button type="button" id="btn-cal-today" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.78rem;">Hoy</button>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; font-size:0.72rem; font-weight:700; color:#64748b;">
+                                <span style="display:inline-flex; align-items:center; gap:0.25rem;"><span style="width:8px; height:8px; border-radius:999px; background:#d97706;"></span> Solicitada</span>
+                                <span style="display:inline-flex; align-items:center; gap:0.25rem;"><span style="width:8px; height:8px; border-radius:999px; background:#16a34a;"></span> Confirmada</span>
+                                <span style="display:inline-flex; align-items:center; gap:0.25rem;"><span style="width:8px; height:8px; border-radius:999px; background:#2563eb;"></span> En Taller</span>
+                            </div>
+                        </div>
+                        <div class="citas-cal-grid" style="margin-bottom:0.3rem;">
+                            <div class="citas-cal-dow">Lun</div>
+                            <div class="citas-cal-dow">Mar</div>
+                            <div class="citas-cal-dow">Mié</div>
+                            <div class="citas-cal-dow">Jue</div>
+                            <div class="citas-cal-dow">Vie</div>
+                            <div class="citas-cal-dow">Sáb</div>
+                            <div class="citas-cal-dow">Dom</div>
+                        </div>
+                        <div class="citas-cal-grid">
+                            ${cellsHtml}
+                        </div>
+                    </div>
+
+                    <div class="citas-day-panel">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.6rem; margin-bottom:0.85rem; flex-wrap:wrap;">
+                            <div>
+                                <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#2855d6;">Agenda del día</div>
+                                <div style="font-size:0.98rem; font-weight:800; color:#182132; margin-top:0.1rem;">${escapeHtml(formatPrettyDateES(selectedDateStr))}</div>
+                                <div style="font-size:0.76rem; color:#6b778d;">${selectedDayItems.length} ${selectedDayItems.length === 1 ? 'cita' : 'citas'}</div>
+                            </div>
+                            <button type="button" id="btn-cal-add-day" class="btn btn-primary" style="padding:0.38rem 0.75rem; font-size:0.78rem;"><i class="fa-solid fa-plus"></i> Agendar este día</button>
+                        </div>
+                        ${dayPanelBody}
+                    </div>
+                </div>
+            `;
+
+            listEl.querySelector('#btn-cal-prev')?.addEventListener('click', () => {
+                calMonth--;
+                if (calMonth < 0) { calMonth = 11; calYear--; }
+                renderKpisAndList();
+            });
+            listEl.querySelector('#btn-cal-next')?.addEventListener('click', () => {
+                calMonth++;
+                if (calMonth > 11) { calMonth = 0; calYear++; }
+                renderKpisAndList();
+            });
+            listEl.querySelector('#btn-cal-today')?.addEventListener('click', () => {
+                const n = new Date();
+                calYear = n.getFullYear();
+                calMonth = n.getMonth();
+                selectedDateStr = formatYMD(n);
+                renderKpisAndList();
+            });
+            listEl.querySelectorAll('.citas-cal-cell').forEach(cell => {
+                cell.addEventListener('click', () => {
+                    const ymd = cell.getAttribute('data-date');
+                    if (!ymd) return;
+                    selectedDateStr = ymd;
+                    const [yy, mm] = ymd.split('-').map(Number);
+                    if (yy && mm) {
+                        calYear = yy;
+                        calMonth = mm - 1;
+                    }
+                    renderKpisAndList();
+                });
+            });
+            listEl.querySelector('#btn-cal-add-day')?.addEventListener('click', () => openNewCitaModal(selectedDateStr));
+            bindBookingCardActions(listEl);
+            return;
+        }
+
+        // LIST VIEW
+        const filtered = statusFiltered.filter(b => {
+            if (rangeFilter === 'hoy') return b.fecha === todayStr;
+            if (rangeFilter === 'manana') return b.fecha === tomorrowStr;
+            if (rangeFilter === 'semana') return b.fecha >= todayStr && b.fecha <= weekEndStr;
+            return true;
+        }).sort((a, b) => {
+            const ka = `${a.fecha || ''} ${a.hora || ''}`;
+            const kb = `${b.fecha || ''} ${b.hora || ''}`;
+            return ka.localeCompare(kb);
+        });
+
+        if (!filtered.length) {
+            listEl.innerHTML = `
+                <div style="text-align:center; padding:2.5rem 1rem; color:var(--text-secondary);">
+                    <i class="fa-regular fa-calendar" style="font-size:2.2rem; opacity:0.45; margin-bottom:0.65rem; display:block;"></i>
+                    <p style="margin:0; font-weight:600;">No hay citas para este filtro.</p>
+                    <p style="margin:0.35rem 0 0; font-size:0.84rem;">Comparte tu <strong>Link de Reservas</strong> o agenda una manualmente con <strong>+ Nueva Cita</strong>.</p>
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = `<div style="display:grid; gap:0.75rem;">${filtered.map(c => renderBookingCardHtml(c, false)).join('')}</div>`;
+        bindBookingCardActions(listEl);
+    }
+
+    // View switcher (Calendario | Lista)
+    const rangeTabsEl = document.getElementById('citas-range-tabs');
+    container.querySelectorAll('#citas-view-tabs button[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            viewMode = btn.getAttribute('data-view');
+            container.querySelectorAll('#citas-view-tabs button[data-view]').forEach(b => {
+                const active = b === btn;
+                b.className = active ? 'btn btn-primary' : 'btn btn-secondary';
+                b.style.cssText = active
+                    ? 'padding:0.38rem 0.85rem; font-size:0.82rem;'
+                    : 'padding:0.38rem 0.85rem; font-size:0.82rem; box-shadow:none; background:transparent;';
+            });
+            if (rangeTabsEl) rangeTabsEl.style.display = viewMode === 'lista' ? 'flex' : 'none';
+            renderKpisAndList();
+        });
+    });
 
     // Tabs & filter listeners
     container.querySelectorAll('#citas-range-tabs button[data-range]').forEach(btn => {
@@ -528,12 +825,12 @@ export function renderCitas(container) {
     });
 
     // Manual new booking modal
-    document.getElementById('btn-citas-new').addEventListener('click', () => {
+    function openNewCitaModal(prefillDate) {
         const old = document.getElementById('citas-new-modal');
         if (old) old.remove();
         const cfg = { ...DEFAULT_BOOKING_CONFIG, ...(db.config_taller?.booking_config || {}) };
         const services = cfg.services || DEFAULT_BOOKING_SERVICES;
-        const todayStr = formatYMD(new Date());
+        const defaultDate = prefillDate || selectedDateStr || formatYMD(new Date());
 
         const modal = document.createElement('div');
         modal.id = 'citas-new-modal';
@@ -549,7 +846,7 @@ export function renderCitas(container) {
                     <div class="form-row">
                         <div class="form-group">
                             <label>Fecha *</label>
-                            <input type="date" id="new-cita-fecha" value="${todayStr}" required>
+                            <input type="date" id="new-cita-fecha" value="${defaultDate}" required>
                         </div>
                         <div class="form-group">
                             <label>Hora *</label>
@@ -629,6 +926,11 @@ export function renderCitas(container) {
             };
             try {
                 await dbFirestore.collection('public_bookings').doc(id).set(data);
+                if (data.fecha) {
+                    selectedDateStr = data.fecha;
+                    const [yy, mm] = data.fecha.split('-').map(Number);
+                    if (yy && mm) { calYear = yy; calMonth = mm - 1; }
+                }
                 showToast('Cita agendada con éxito', 'success');
                 closeM();
             } catch (err) {
@@ -636,7 +938,9 @@ export function renderCitas(container) {
                 showToast('No se pudo guardar la cita', 'error');
             }
         });
-    });
+    }
+
+    document.getElementById('btn-citas-new').addEventListener('click', () => openNewCitaModal());
 
     // Subscribe to real-time bookings for this workshop
     if (!uid || typeof dbFirestore === 'undefined' || !dbFirestore) {
