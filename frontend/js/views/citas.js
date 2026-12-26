@@ -351,22 +351,248 @@ export function renderCitas(container) {
         `;
     }
 
+    function findExistingClientAndVehicle(cita) {
+        const clientes = db.clientes || [];
+        const vehiculos = db.vehiculos || [];
+        const cleanPlaca = String(cita.placa || '').trim().toUpperCase();
+        const cleanPhone = String(cita.clienteTelefono || '').replace(/\D/g, '');
+        const cleanDui = String(cita.clienteDui || '').replace(/\D/g, '');
+        const cleanName = String(cita.clienteNombre || '').trim().toLowerCase();
+
+        const client = clientes.find(cl =>
+            (cleanDui && String(cl['Num Doc'] || cl.DUI || '').replace(/\D/g, '') === cleanDui)
+            || (cleanPhone && String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone)
+            || (cleanName && String(cl.Nombre || '').trim().toLowerCase() === cleanName)
+        ) || null;
+
+        const vehicle = cleanPlaca
+            ? (vehiculos.find(v => String(v.Placas || v.Placa || '').trim().toUpperCase() === cleanPlaca) || null)
+            : null;
+
+        return { client, vehicle };
+    }
+
+    function upsertClientAndVehicleFromCita(payload) {
+        db.clientes = db.clientes || [];
+        db.vehiculos = db.vehiculos || [];
+        const { client: existingClient, vehicle: existingVehicle } = findExistingClientAndVehicle(payload);
+
+        let client = existingClient;
+        let createdClient = false;
+        let createdVehicle = false;
+
+        if (!client && payload.clienteNombre) {
+            const code = 'CLIENT-CS-' + Math.floor(1000000 + Math.random() * 8999999);
+            client = {
+                Codigo_Cliente: code,
+                Nombre: String(payload.clienteNombre).trim().toUpperCase(),
+                'Telefono 1 ': String(payload.clienteTelefono || '').trim(),
+                'Tipo Cliente': 'NATURAL',
+                Tipo_Cliente: 'NATURAL',
+                'Contribuyente?': 'NO',
+                Contribuyente: 'NO',
+                'Tipo Doc': payload.clienteDui ? 'DUI' : '',
+                'Num Doc': String(payload.clienteDui || '').trim()
+            };
+            db.clientes.unshift(client);
+            createdClient = true;
+        } else if (client && payload.clienteDui && !client['Num Doc']) {
+            client['Tipo Doc'] = 'DUI';
+            client['Num Doc'] = String(payload.clienteDui).trim();
+        }
+
+        const cleanPlaca = String(payload.placa || '').trim().toUpperCase();
+        if (cleanPlaca && !existingVehicle && client) {
+            const parts = String(payload.vehiculoDesc || '').trim().split(/\s+/);
+            const vehMarca = (payload.marca || parts[0] || '').trim().toUpperCase();
+            const vehModelo = (payload.modelo || parts.slice(1).join(' ') || '').trim().toUpperCase();
+            db.vehiculos.unshift({
+                ID_Vehiculo: 'VEH-' + Date.now().toString(36).toUpperCase(),
+                Codigo_Cliente: client.Codigo_Cliente,
+                Nombre_Cliente: client.Nombre,
+                Placas: cleanPlaca,
+                Placa: cleanPlaca,
+                Marca: vehMarca,
+                Modelo: vehModelo,
+                'Año': String(payload.anio || '').trim(),
+                Color: String(payload.color || '').trim().toUpperCase()
+            });
+            createdVehicle = true;
+        }
+
+        saveDatabase(db);
+        return { client, createdClient, createdVehicle };
+    }
+
+    function openConfirmCitaModal(cita, waUrl) {
+        const old = document.getElementById('citas-confirm-modal');
+        if (old) old.remove();
+
+        const { client: existingClient, vehicle: existingVehicle } = findExistingClientAndVehicle(cita);
+        const bothExist = !!(existingClient && (existingVehicle || !cita.placa));
+        const parts = String(cita.vehiculoDesc || '').trim().split(/\s+/);
+        const preMarca = cita.marca || parts[0] || '';
+        const preModelo = cita.modelo || parts.slice(1).join(' ') || '';
+
+        const statusHint = bothExist
+            ? `<div style="padding:0.6rem 0.85rem; border-radius:14px; background:#e6f7ef; color:#0f7a53; font-size:0.82rem; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Este cliente y vehículo ya están registrados en tu directorio.</div>`
+            : `<div style="padding:0.6rem 0.85rem; border-radius:14px; background:#e3ebff; color:#2855d6; font-size:0.82rem; font-weight:700;"><i class="fa-solid fa-user-plus"></i> ${!existingClient && !existingVehicle ? 'Ni el cliente ni el vehículo están registrados aún.' : (!existingClient ? 'El cliente aún no está registrado.' : 'El cliente ya existe; falta registrar este vehículo.')}</div>`;
+
+        const modal = document.createElement('div');
+        modal.id = 'citas-confirm-modal';
+        modal.className = 'modal active';
+        modal.style.display = 'flex';
+        modal.innerHTML = `
+            <div class="modal-content glass-card" style="max-width:540px; width:94%;">
+                <div class="modal-header">
+                    <h2 style="margin:0; font-size:1.15rem;"><i class="fa-brands fa-whatsapp" style="color:#16a34a;"></i> Confirmar Cita</h2>
+                    <button type="button" class="close-modal-btn" id="close-citas-confirm-modal">&times;</button>
+                </div>
+                <form id="citas-confirm-form" style="margin-top:0.75rem; display:grid; gap:0.8rem;">
+                    <div style="padding:0.7rem 0.9rem; border-radius:14px; background:#eef1f7; font-size:0.84rem; color:#1f2a3d;">
+                        <strong>${escapeHtml(cita.fecha || '')} · ${escapeHtml(formatHourPretty(cita.hora))}</strong> — ${escapeHtml(cita.servicio || 'Servicio')}
+                    </div>
+
+                    ${statusHint}
+
+                    <label style="display:flex; align-items:center; gap:0.55rem; font-weight:700; font-size:0.88rem; cursor:pointer;">
+                        <input type="checkbox" id="confirm-create-records" ${bothExist ? '' : 'checked'} style="width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6;">
+                        Crear cliente y vehículo en el sistema con estos datos
+                    </label>
+
+                    <div id="confirm-records-fields" style="display:${bothExist ? 'none' : 'grid'}; gap:0.65rem; padding:0.85rem; border-radius:18px; background:#f5f7fb; border:1px solid rgba(154,165,188,0.25);">
+                        <div class="form-row">
+                            <div class="form-group" style="margin:0;">
+                                <label>Nombre del cliente *</label>
+                                <input type="text" id="cfm-nombre" value="${escapeHtml(cita.clienteNombre || '')}" ${bothExist ? '' : 'required'}>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Teléfono / WhatsApp *</label>
+                                <input type="tel" id="cfm-tel" value="${escapeHtml(cita.clienteTelefono || '')}" ${bothExist ? '' : 'required'}>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="margin:0;">
+                                <label>DUI</label>
+                                <input type="text" id="cfm-dui" value="${escapeHtml(cita.clienteDui || '')}" placeholder="00000000-0">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Placas *</label>
+                                <input type="text" id="cfm-placa" value="${escapeHtml(cita.placa || '')}" style="text-transform:uppercase;" ${bothExist ? '' : 'required'}>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="margin:0;">
+                                <label>Marca</label>
+                                <input type="text" id="cfm-marca" value="${escapeHtml(preMarca)}" placeholder="Ej: TOYOTA">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Modelo</label>
+                                <input type="text" id="cfm-modelo" value="${escapeHtml(preModelo)}" placeholder="Ej: HILUX">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="margin:0;">
+                                <label>Año</label>
+                                <input type="text" id="cfm-anio" value="${escapeHtml(cita.anio || '')}" placeholder="Ej: 2020">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Color</label>
+                                <input type="text" id="cfm-color" value="${escapeHtml(cita.color || '')}" placeholder="Ej: GRIS">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.25rem; flex-wrap:wrap;">
+                        <button type="button" id="cancel-citas-confirm" class="btn btn-secondary">Cancelar</button>
+                        <button type="submit" id="submit-citas-confirm" class="btn btn-primary" style="background:#16a34a; border:none;">
+                            <i class="fa-brands fa-whatsapp"></i> Confirmar y enviar WhatsApp
+                        </button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        const closeM = () => modal.remove();
+        modal.querySelector('#close-citas-confirm-modal').addEventListener('click', closeM);
+        modal.querySelector('#cancel-citas-confirm').addEventListener('click', closeM);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
+
+        const cbCreate = modal.querySelector('#confirm-create-records');
+        const fieldsBox = modal.querySelector('#confirm-records-fields');
+        cbCreate.addEventListener('change', () => {
+            const on = cbCreate.checked;
+            fieldsBox.style.display = on ? 'grid' : 'none';
+            ['#cfm-nombre', '#cfm-tel', '#cfm-placa'].forEach(sel => {
+                const el = modal.querySelector(sel);
+                if (el) el.required = on;
+            });
+        });
+
+        modal.querySelector('#citas-confirm-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const subBtn = modal.querySelector('#submit-citas-confirm');
+            subBtn.disabled = true;
+
+            const shouldCreate = cbCreate.checked;
+            const updatedPayload = shouldCreate ? {
+                clienteNombre: modal.querySelector('#cfm-nombre').value.trim(),
+                clienteTelefono: modal.querySelector('#cfm-tel').value.trim(),
+                clienteDui: modal.querySelector('#cfm-dui').value.trim(),
+                placa: modal.querySelector('#cfm-placa').value.trim().toUpperCase(),
+                marca: modal.querySelector('#cfm-marca').value.trim().toUpperCase(),
+                modelo: modal.querySelector('#cfm-modelo').value.trim().toUpperCase(),
+                anio: modal.querySelector('#cfm-anio').value.trim(),
+                color: modal.querySelector('#cfm-color').value.trim().toUpperCase()
+            } : null;
+
+            try {
+                const firestoreUpdate = {
+                    estado: 'confirmada',
+                    updatedAt: new Date().toISOString()
+                };
+                if (updatedPayload) {
+                    firestoreUpdate.clienteNombre = updatedPayload.clienteNombre || cita.clienteNombre;
+                    firestoreUpdate.clienteTelefono = updatedPayload.clienteTelefono || cita.clienteTelefono;
+                    firestoreUpdate.clienteDui = updatedPayload.clienteDui;
+                    firestoreUpdate.placa = updatedPayload.placa || cita.placa;
+                    firestoreUpdate.marca = updatedPayload.marca;
+                    firestoreUpdate.modelo = updatedPayload.modelo;
+                    firestoreUpdate.anio = updatedPayload.anio;
+                    firestoreUpdate.color = updatedPayload.color;
+                    firestoreUpdate.vehiculoDesc = [updatedPayload.marca, updatedPayload.modelo, updatedPayload.anio].filter(Boolean).join(' ') || cita.vehiculoDesc || '';
+                }
+
+                await dbFirestore.collection('public_bookings').doc(cita.id).update(firestoreUpdate);
+
+                let toastMsg = 'Cita confirmada';
+                if (shouldCreate && updatedPayload) {
+                    const res = upsertClientAndVehicleFromCita({ ...cita, ...updatedPayload });
+                    if (res.createdClient && res.createdVehicle) toastMsg = 'Cita confirmada · Cliente y vehículo creados';
+                    else if (res.createdClient) toastMsg = 'Cita confirmada · Cliente creado';
+                    else if (res.createdVehicle) toastMsg = 'Cita confirmada · Vehículo agregado al cliente';
+                }
+
+                showToast(toastMsg, 'success');
+                closeM();
+                if (waUrl) window.open(waUrl, '_blank', 'noopener');
+            } catch (err) {
+                console.error(err);
+                subBtn.disabled = false;
+                showToast('No se pudo confirmar la cita', 'error');
+            }
+        });
+    }
+
     function bindBookingCardActions(rootEl) {
         rootEl.querySelectorAll('.btn-cita-confirm').forEach(btn => {
-            btn.addEventListener('click', async () => {
+            btn.addEventListener('click', () => {
                 const id = btn.getAttribute('data-id');
                 const waUrl = btn.getAttribute('data-wa');
-                try {
-                    await dbFirestore.collection('public_bookings').doc(id).update({
-                        estado: 'confirmada',
-                        updatedAt: new Date().toISOString()
-                    });
-                    showToast('Cita confirmada', 'success');
-                    if (waUrl) window.open(waUrl, '_blank', 'noopener');
-                } catch (err) {
-                    console.error(err);
-                    showToast('No se pudo confirmar la cita', 'error');
-                }
+                const cita = allBookings.find(x => x.id === id);
+                if (!cita) return;
+                openConfirmCitaModal(cita, waUrl);
             });
         });
 
@@ -393,56 +619,8 @@ export function renderCitas(container) {
                 const cita = allBookings.find(x => x.id === id);
                 if (!cita) return;
 
-                db.clientes = db.clientes || [];
-                db.vehiculos = db.vehiculos || [];
                 const cleanPlaca = String(cita.placa || '').trim().toUpperCase();
-                const cleanPhone = String(cita.clienteTelefono || '').replace(/\D/g, '');
-
-                const cleanDui = String(cita.clienteDui || '').replace(/\D/g, '');
-                let client = db.clientes.find(cl =>
-                    (cleanDui && String(cl['Num Doc'] || cl.DUI || '').replace(/\D/g, '') === cleanDui)
-                    || (cleanPhone && String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone)
-                    || (cita.clienteNombre && String(cl.Nombre || '').trim().toLowerCase() === cita.clienteNombre.trim().toLowerCase())
-                );
-                if (!client && cita.clienteNombre) {
-                    const code = 'CLIENT-CS-' + Math.floor(1000000 + Math.random() * 8999999);
-                    client = {
-                        Codigo_Cliente: code,
-                        Nombre: cita.clienteNombre.toUpperCase(),
-                        'Telefono 1 ': cita.clienteTelefono || '',
-                        'Tipo Cliente': 'NATURAL',
-                        Tipo_Cliente: 'NATURAL',
-                        'Contribuyente?': 'NO',
-                        Contribuyente: 'NO',
-                        'Tipo Doc': cita.clienteDui ? 'DUI' : '',
-                        'Num Doc': cita.clienteDui || ''
-                    };
-                    db.clientes.unshift(client);
-                } else if (client && cita.clienteDui && !client['Num Doc']) {
-                    client['Tipo Doc'] = 'DUI';
-                    client['Num Doc'] = cita.clienteDui;
-                }
-
-                if (cleanPlaca) {
-                    const existsVeh = db.vehiculos.find(v => String(v.Placas || v.Placa || '').trim().toUpperCase() === cleanPlaca);
-                    if (!existsVeh && client) {
-                        const parts = String(cita.vehiculoDesc || '').trim().split(/\s+/);
-                        const vehMarca = (cita.marca || parts[0] || '').toUpperCase();
-                        const vehModelo = (cita.modelo || parts.slice(1).join(' ') || '').toUpperCase();
-                        db.vehiculos.unshift({
-                            ID_Vehiculo: 'VEH-' + Date.now().toString(36).toUpperCase(),
-                            Codigo_Cliente: client.Codigo_Cliente,
-                            Nombre_Cliente: client.Nombre,
-                            Placas: cleanPlaca,
-                            Placa: cleanPlaca,
-                            Marca: vehMarca,
-                            Modelo: vehModelo,
-                            'Año': cita.anio || '',
-                            Color: (cita.color || '').toUpperCase()
-                        });
-                    }
-                }
-                saveDatabase(db);
+                upsertClientAndVehicleFromCita(cita);
 
                 try {
                     await dbFirestore.collection('public_bookings').doc(id).update({
