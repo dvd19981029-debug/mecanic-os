@@ -12,7 +12,7 @@ import {
     getSecureDteConfig,
     DEPARTAMENTOS_CODES,
     MUNICIPIOS_CODES
-} from '../../../app.js?v=102';
+} from '../../../app.js?v=103';
 import {
     showToast,
     escapeHtml,
@@ -22,7 +22,7 @@ import {
     saveDteLogToFirestore
 } from '../../utils.js?v=72';
 import { assignBudgetCorrelativo } from '../../correlativo.js?v=2';
-import { missingContributorFields } from './dte_documents.js?v=19';
+import { missingContributorFields } from './dte_documents.js?v=20';
 
 export function openInvalidatedBudgetsModal() {
     const activeUser = getActiveUser();

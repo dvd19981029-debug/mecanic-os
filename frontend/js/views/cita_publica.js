@@ -20,8 +20,10 @@ export const DEFAULT_BOOKING_CONFIG = {
     enabled: true,
     openHour: 8,
     closeHour: 17,
+    lunchHour: 12, // 12:00 PM bloqueada por almuerzo (null = sin bloqueo)
     capacityPerSlot: 2,
     workingDays: [1, 2, 3, 4, 5, 6], // Lun-Sab (0=Dom)
+    blockedDates: [], // Fechas cerradas YYYY-MM-DD (feriados / fines de semana puntuales)
     services: DEFAULT_BOOKING_SERVICES
 };
 
@@ -388,16 +390,21 @@ export async function renderCitaPublica(container) {
     const workingDays = Array.isArray(cfg.workingDays) && cfg.workingDays.length ? cfg.workingDays : DEFAULT_BOOKING_CONFIG.workingDays;
     const openHour = Number.isFinite(Number(cfg.openHour)) ? Number(cfg.openHour) : 8;
     const closeHour = Number.isFinite(Number(cfg.closeHour)) ? Number(cfg.closeHour) : 17;
+    const lunchHour = (cfg.lunchHour === null || cfg.lunchHour === '' || cfg.lunchHour === undefined)
+        ? null
+        : (Number.isFinite(Number(cfg.lunchHour)) ? Number(cfg.lunchHour) : null);
+    const blockedDatesSet = new Set(Array.isArray(cfg.blockedDates) ? cfg.blockedDates : []);
     const capacityPerSlot = Math.max(1, Number(cfg.capacityPerSlot || 2));
     const occupiedSlots = (cfg.occupiedSlots && typeof cfg.occupiedSlots === 'object') ? cfg.occupiedSlots : {};
 
-    // Build next 14 working days
+    // Build next 14 available working days (excluding off-days & blocked holiday/weekend dates)
     const availableDays = [];
     const cursor = new Date();
     cursor.setHours(0, 0, 0, 0);
-    for (let i = 0; i < 30 && availableDays.length < 14; i++) {
+    for (let i = 0; i < 45 && availableDays.length < 14; i++) {
         const d = new Date(cursor.getTime() + i * 86400000);
-        if (workingDays.includes(d.getDay())) {
+        const ymd = formatDateYMD(d);
+        if (workingDays.includes(d.getDay()) && !blockedDatesSet.has(ymd)) {
             availableDays.push(d);
         }
     }
@@ -459,6 +466,7 @@ export async function renderCitaPublica(container) {
 
         const hours = [];
         for (let h = openHour; h < closeHour; h++) {
+            if (lunchHour !== null && h === lunchHour) continue;
             const key = formatHourKey(h);
             const occKey = `${selectedDateYMD}_${key}`;
             const count = Number(occupiedSlots[occKey] || 0);

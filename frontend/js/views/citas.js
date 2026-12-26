@@ -6,7 +6,7 @@ import {
     getDatabase,
     saveDatabase,
     getWorkshopConfig
-} from '../../app.js?v=102';
+} from '../../app.js?v=103';
 import {
     showToast,
     escapeHtml
@@ -15,7 +15,7 @@ import {
     DEFAULT_BOOKING_CONFIG,
     DEFAULT_BOOKING_SERVICES,
     DEFAULT_VEHICLE_CATALOG
-} from './cita_publica.js?v=4';
+} from './cita_publica.js?v=5';
 
 let _citasUnsub = null;
 
@@ -59,7 +59,7 @@ function buildWaLink(phone, text) {
 function computeOccupiedSlots(bookings) {
     const map = {};
     (bookings || []).forEach(b => {
-        if (!b || b.estado === 'cancelada') return;
+        if (!b || b.estado === 'cancelada' || b.estado === 'no_asistio') return;
         if (!b.fecha || !b.hora) return;
         const key = `${b.fecha}_${b.hora}`;
         map[key] = (map[key] || 0) + 1;
@@ -121,8 +121,10 @@ async function publishBookingConfig(db, bookings, customCfg) {
         enabled: merged.enabled !== false,
         openHour: Number(merged.openHour || 8),
         closeHour: Number(merged.closeHour || 17),
+        lunchHour: (merged.lunchHour === null || merged.lunchHour === '' || merged.lunchHour === undefined) ? null : Number(merged.lunchHour),
         capacityPerSlot: Math.max(1, Number(merged.capacityPerSlot || 2)),
         workingDays: Array.isArray(merged.workingDays) && merged.workingDays.length ? merged.workingDays : DEFAULT_BOOKING_CONFIG.workingDays,
+        blockedDates: Array.isArray(merged.blockedDates) ? merged.blockedDates : [],
         services: Array.isArray(merged.services) && merged.services.length ? merged.services : DEFAULT_BOOKING_SERVICES,
         vehicleCatalog: buildPublicVehicleCatalog(db),
         occupiedSlots: computeOccupiedSlots(bookings),
@@ -148,6 +150,7 @@ export function renderCitas(container) {
     let viewMode = 'calendario'; // 'calendario' | 'lista'
     let rangeFilter = 'semana'; // 'hoy' | 'manana' | 'semana' | 'todas'
     let statusFilter = 'todas';
+    let searchFilter = '';
     const _initNow = new Date();
     let calYear = _initNow.getFullYear();
     let calMonth = _initNow.getMonth();
@@ -245,6 +248,7 @@ export function renderCitas(container) {
             .citas-cal-pill.st-confirmada { background: #dcfce7; color: #15803d; }
             .citas-cal-pill.st-en_taller { background: #dbeafe; color: #1d4ed8; }
             .citas-cal-pill.st-cancelada { background: #fee2e2; color: #b91c1c; text-decoration: line-through; }
+            .citas-cal-pill.st-no_asistio { background: #ede9fe; color: #6d28d9; text-decoration: line-through; }
             .citas-day-panel {
                 padding: 1.05rem;
                 border-radius: 22px;
@@ -291,14 +295,21 @@ export function renderCitas(container) {
                         <button type="button" class="btn btn-secondary" data-range="todas">Todas</button>
                     </div>
                 </div>
-                <div style="min-width: 190px;">
-                    <select id="citas-status-filter" style="width:100%;">
-                        <option value="todas">Todos los estados</option>
-                        <option value="solicitada">Solicitadas (Online)</option>
-                        <option value="confirmada">Confirmadas</option>
-                        <option value="en_taller">En Taller</option>
-                        <option value="cancelada">Canceladas</option>
-                    </select>
+                <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap; flex:1 1 280px; justify-content:flex-end;">
+                    <div style="position:relative; flex:1 1 200px; max-width:280px;">
+                        <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:0.8rem; top:50%; transform:translateY(-50%); color:#8a94a6; font-size:0.8rem; pointer-events:none;"></i>
+                        <input type="text" id="citas-search-input" placeholder="Buscar placa, cliente, tel..." style="width:100%; padding-left:2.1rem; font-size:0.84rem;">
+                    </div>
+                    <div style="min-width: 185px;">
+                        <select id="citas-status-filter" style="width:100%;">
+                            <option value="todas">Todos los estados</option>
+                            <option value="solicitada">Solicitadas (Online)</option>
+                            <option value="confirmada">Confirmadas</option>
+                            <option value="en_taller">En Taller</option>
+                            <option value="no_asistio">No asistió</option>
+                            <option value="cancelada">Canceladas</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -314,13 +325,35 @@ export function renderCitas(container) {
         if (st === 'solicitada') return '<span class="badge-tag badge-warning">Solicitada</span>';
         if (st === 'confirmada') return '<span class="badge-tag badge-primary">Confirmada</span>';
         if (st === 'en_taller') return '<span class="badge-tag badge-success">En Taller</span>';
+        if (st === 'no_asistio') return '<span class="badge-tag" style="background:#ede9fe; color:#6d28d9;">No asistió</span>';
         if (st === 'cancelada') return '<span class="badge-tag badge-danger">Cancelada</span>';
         return `<span class="badge-tag">${escapeHtml(st || '')}</span>`;
     };
 
+    function getTechList() {
+        return (db.tecnicos || []).map(t => ({
+            id: t.Tecnico_ID || t.id || '',
+            name: t.Nombre_Completo || t.Nombre || t.nombre || 'Técnico'
+        })).filter(t => t.id && t.name);
+    }
+
+    function getTechOptionsHtml(selectedId = '') {
+        const list = getTechList();
+        return `<option value="">Sin asignar</option>` + list.map(t =>
+            `<option value="${escapeHtml(t.id)}" ${t.id === selectedId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
+        ).join('');
+    }
+
+    function getTechNameById(id) {
+        if (!id) return '';
+        const found = getTechList().find(t => t.id === id);
+        return found ? found.name : '';
+    }
+
     function renderBookingCardHtml(c, compact = false) {
         const confirmMsg = `Hola ${c.clienteNombre}, confirmamos tu cita en ${wsName} para el ${c.fecha} a las ${formatHourPretty(c.hora)} (${c.servicio}, placa ${c.placa || 'N/A'}). ¡Te esperamos!`;
         const remindMsg = `Hola ${c.clienteNombre}, te recordamos tu cita en ${wsName} el ${c.fecha} a las ${formatHourPretty(c.hora)} para tu vehículo ${c.placa || ''} (${c.servicio}).`;
+        const techLabel = c.tecnicoNombre || getTechNameById(c.tecnicoId);
         return `
             <div style="padding:${compact ? '0.85rem 0.95rem' : '1rem 1.1rem'}; border-radius:18px; background:#ffffff; border:1.5px solid rgba(154,165,188,0.22); box-shadow:0 4px 12px -6px rgba(24,33,50,0.12); display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:0.8rem; min-width:0; flex:1 1 220px;">
@@ -334,6 +367,7 @@ export function renderCitas(container) {
                             <span class="badge-tag badge-primary" style="font-family:monospace;">${escapeHtml(c.placa || 'S/P')}</span>
                             ${badgeFor(c.estado)}
                             ${c.origen === 'online' ? '<span style="font-size:0.68rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px; background:#eef1f7; color:#2855d6;">Online</span>' : ''}
+                            ${techLabel ? `<span style="font-size:0.7rem; font-weight:700; padding:0.12rem 0.5rem; border-radius:999px; background:#f1f5f9; color:#334155;"><i class="fa-solid fa-wrench" style="color:#2855d6; font-size:0.65rem;"></i> ${escapeHtml(techLabel)}</span>` : ''}
                         </div>
                         <div style="font-size:0.82rem; color:#4b5563; margin-top:0.2rem;">
                             <strong>${escapeHtml(c.servicio || 'Servicio')}</strong>${c.vehiculoDesc ? ` · ${escapeHtml(c.vehiculoDesc)}` : ''}${c.color ? ` (${escapeHtml(c.color)})` : ''}${c.clienteTelefono ? ` · Tel: ${escapeHtml(c.clienteTelefono)}` : ''}${c.clienteDui ? ` · DUI: ${escapeHtml(c.clienteDui)}` : ''}
@@ -344,8 +378,10 @@ export function renderCitas(container) {
                 <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
                     ${c.estado === 'solicitada' ? `<button type="button" class="btn btn-primary btn-cita-confirm" data-id="${escapeHtml(c.id)}" data-wa="${escapeHtml(buildWaLink(c.clienteTelefono, confirmMsg))}" style="background:#16a34a; border:none; padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-brands fa-whatsapp"></i> Confirmar</button>` : ''}
                     ${c.estado === 'confirmada' ? `<a href="${escapeHtml(buildWaLink(c.clienteTelefono, remindMsg))}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem; color:#0f7a53; text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> Recordar</a>` : ''}
+                    ${(c.estado === 'solicitada' || c.estado === 'confirmada') ? `<button type="button" class="btn btn-secondary btn-cita-reschedule" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.65rem; font-size:0.78rem;" title="Reprogramar cita"><i class="fa-regular fa-clock"></i> Reprogramar</button>` : ''}
                     ${(c.estado === 'solicitada' || c.estado === 'confirmada') ? `<button type="button" class="btn btn-primary btn-cita-receive" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.7rem; font-size:0.78rem;"><i class="fa-solid fa-car-side"></i> Recibir</button>` : ''}
-                    ${c.estado !== 'cancelada' && c.estado !== 'en_taller' ? `<button type="button" class="btn btn-secondary btn-cita-cancel" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.65rem; font-size:0.78rem; color:#dc2626;" title="Cancelar cita"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                    ${(c.estado === 'solicitada' || c.estado === 'confirmada') ? `<button type="button" class="btn btn-secondary btn-cita-noshow" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.6rem; font-size:0.78rem; color:#6d28d9;" title="Marcar como No asistió"><i class="fa-solid fa-user-xmark"></i></button>` : ''}
+                    ${c.estado !== 'cancelada' && c.estado !== 'en_taller' && c.estado !== 'no_asistio' ? `<button type="button" class="btn btn-secondary btn-cita-cancel" data-id="${escapeHtml(c.id)}" style="padding:0.35rem 0.6rem; font-size:0.78rem; color:#dc2626;" title="Cancelar cita"><i class="fa-solid fa-xmark"></i></button>` : ''}
                 </div>
             </div>
         `;
@@ -491,6 +527,11 @@ export function renderCitas(container) {
 
                     ${matchBlockHtml}
 
+                    <div class="form-group" style="margin:0;">
+                        <label>Técnico / Asesor asignado (opcional)</label>
+                        <select id="cfm-tecnico">${getTechOptionsHtml(cita.tecnicoId || '')}</select>
+                    </div>
+
                     <label style="display:flex; align-items:center; gap:0.55rem; font-weight:700; font-size:0.88rem; cursor:pointer;">
                         <input type="checkbox" id="confirm-create-records" checked style="width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6;">
                         ${existingClient ? 'Guardar / vincular datos del cliente y vehículo ahora' : 'Crear cliente y vehículo en el sistema con estos datos'}
@@ -589,8 +630,11 @@ export function renderCitas(container) {
             } : null;
 
             try {
+                const selectedTechId = modal.querySelector('#cfm-tecnico')?.value || '';
                 const firestoreUpdate = {
                     estado: 'confirmada',
+                    tecnicoId: selectedTechId,
+                    tecnicoNombre: getTechNameById(selectedTechId),
                     updatedAt: new Date().toISOString()
                 };
                 if (updatedPayload) {
@@ -630,6 +674,108 @@ export function renderCitas(container) {
         });
     }
 
+    function openRescheduleCitaModal(cita) {
+        const old = document.getElementById('citas-reschedule-modal');
+        if (old) old.remove();
+        const cfg = { ...DEFAULT_BOOKING_CONFIG, ...(db.config_taller?.booking_config || {}) };
+        const services = cfg.services || DEFAULT_BOOKING_SERVICES;
+        const openH = Number(cfg.openHour || 8);
+        const closeH = Number(cfg.closeHour || 17);
+        const lunchH = (cfg.lunchHour === null || cfg.lunchHour === '' || cfg.lunchHour === undefined) ? null : Number(cfg.lunchHour);
+
+        const hourOpts = [];
+        for (let h = openH; h < closeH; h++) {
+            if (lunchH !== null && h === lunchH) continue;
+            const key = `${String(h).padStart(2, '0')}:00`;
+            hourOpts.push(`<option value="${key}" ${cita.hora === key ? 'selected' : ''}>${formatHourPretty(key)}</option>`);
+        }
+
+        const modal = document.createElement('div');
+        modal.id = 'citas-reschedule-modal';
+        modal.className = 'modal active';
+        modal.style.display = 'flex';
+        modal.innerHTML = `
+            <div class="modal-content glass-card" style="max-width:500px; width:94%;">
+                <div class="modal-header">
+                    <h2 style="margin:0; font-size:1.15rem;"><i class="fa-regular fa-clock" style="color:#2855d6;"></i> Reprogramar Cita</h2>
+                    <button type="button" class="close-modal-btn" id="close-reschedule-modal">&times;</button>
+                </div>
+                <form id="citas-reschedule-form" style="margin-top:0.75rem; display:grid; gap:0.75rem;">
+                    <div style="padding:0.65rem 0.85rem; border-radius:14px; background:#eef1f7; font-size:0.84rem; color:#1f2a3d;">
+                        <strong>${escapeHtml(cita.clienteNombre || 'Cliente')}</strong> · <span style="font-family:monospace;">${escapeHtml(cita.placa || 'S/P')}</span>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="margin:0;">
+                            <label>Nueva Fecha *</label>
+                            <input type="date" id="resch-fecha" value="${escapeHtml(cita.fecha || formatYMD(new Date()))}" required>
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label>Nueva Hora *</label>
+                            <select id="resch-hora" required>${hourOpts.join('')}</select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Servicio</label>
+                        <select id="resch-servicio">
+                            ${Array.from(new Set([cita.servicio, ...services].filter(Boolean))).map(s => `<option value="${escapeHtml(s)}" ${s === cita.servicio ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Técnico / Asesor asignado</label>
+                        <select id="resch-tecnico">${getTechOptionsHtml(cita.tecnicoId || '')}</select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Notas</label>
+                        <input type="text" id="resch-notas" value="${escapeHtml(cita.notas || '')}" placeholder="Motivo o detalles...">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.25rem; flex-wrap:wrap;">
+                        <button type="button" id="cancel-reschedule" class="btn btn-secondary">Cancelar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fa-brands fa-whatsapp"></i> Guardar y avisar</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const closeM = () => modal.remove();
+        modal.querySelector('#close-reschedule-modal').addEventListener('click', closeM);
+        modal.querySelector('#cancel-reschedule').addEventListener('click', closeM);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
+
+        modal.querySelector('#citas-reschedule-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newFecha = modal.querySelector('#resch-fecha').value;
+            const newHora = modal.querySelector('#resch-hora').value;
+            const newServicio = modal.querySelector('#resch-servicio').value;
+            const newTechId = modal.querySelector('#resch-tecnico').value;
+            const newNotas = modal.querySelector('#resch-notas').value.trim();
+
+            try {
+                await dbFirestore.collection('public_bookings').doc(cita.id).update({
+                    fecha: newFecha,
+                    hora: newHora,
+                    servicio: newServicio,
+                    tecnicoId: newTechId,
+                    tecnicoNombre: getTechNameById(newTechId),
+                    notas: newNotas,
+                    updatedAt: new Date().toISOString()
+                });
+                if (newFecha) {
+                    selectedDateStr = newFecha;
+                    const [yy, mm] = newFecha.split('-').map(Number);
+                    if (yy && mm) { calYear = yy; calMonth = mm - 1; }
+                }
+                showToast('Cita reprogramada con éxito', 'success');
+                closeM();
+                const waMsg = `Hola ${cita.clienteNombre}, tu cita en ${wsName} (${newServicio}, placa ${cita.placa || 'N/A'}) fue reprogramada para el ${newFecha} a las ${formatHourPretty(newHora)}. ¡Te esperamos!`;
+                const waHref = buildWaLink(cita.clienteTelefono, waMsg);
+                if (cita.clienteTelefono) window.open(waHref, '_blank', 'noopener');
+            } catch (err) {
+                console.error(err);
+                showToast('No se pudo reprogramar la cita', 'error');
+            }
+        });
+    }
+
     function bindBookingCardActions(rootEl) {
         rootEl.querySelectorAll('.btn-cita-confirm').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -638,6 +784,32 @@ export function renderCitas(container) {
                 const cita = allBookings.find(x => x.id === id);
                 if (!cita) return;
                 openConfirmCitaModal(cita, waUrl);
+            });
+        });
+
+        rootEl.querySelectorAll('.btn-cita-reschedule').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const cita = allBookings.find(x => x.id === id);
+                if (!cita) return;
+                openRescheduleCitaModal(cita);
+            });
+        });
+
+        rootEl.querySelectorAll('.btn-cita-noshow').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-id');
+                if (!confirm('¿Marcar esta cita como "No asistió" y liberar el cupo?')) return;
+                try {
+                    await dbFirestore.collection('public_bookings').doc(id).update({
+                        estado: 'no_asistio',
+                        updatedAt: new Date().toISOString()
+                    });
+                    showToast('Marcada como No asistió (cupo liberado)', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('No se pudo actualizar la cita', 'error');
+                }
             });
         });
 
@@ -694,7 +866,7 @@ export function renderCitas(container) {
         const tomorrowStr = formatYMD(new Date(now.getTime() + 86400000));
         const weekEndStr = formatYMD(new Date(now.getTime() + 7 * 86400000));
 
-        const activeBookings = allBookings.filter(b => b.estado !== 'cancelada');
+        const activeBookings = allBookings.filter(b => b.estado !== 'cancelada' && b.estado !== 'no_asistio');
         const countHoy = activeBookings.filter(b => b.fecha === todayStr).length;
         const countManana = activeBookings.filter(b => b.fecha === tomorrowStr).length;
         const countSolicitadas = allBookings.filter(b => b.estado === 'solicitada').length;
@@ -725,11 +897,21 @@ export function renderCitas(container) {
         const listEl = document.getElementById('citas-list-container');
         if (!listEl) return;
 
-        const statusFiltered = allBookings.filter(b => statusFilter === 'todas' || b.estado === statusFilter);
+        const q = searchFilter.trim().toLowerCase();
+        const statusFiltered = allBookings.filter(b => {
+            if (statusFilter !== 'todas' && b.estado !== statusFilter) return false;
+            if (q) {
+                const hay = [b.clienteNombre, b.placa, b.clienteTelefono, b.clienteDui, b.servicio, b.vehiculoDesc, b.tecnicoNombre]
+                    .filter(Boolean).join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
 
         if (viewMode === 'calendario') {
             const cfg = { ...DEFAULT_BOOKING_CONFIG, ...(db.config_taller?.booking_config || {}) };
             const workingDays = Array.isArray(cfg.workingDays) ? cfg.workingDays : DEFAULT_BOOKING_CONFIG.workingDays;
+            const blockedSet = new Set(Array.isArray(cfg.blockedDates) ? cfg.blockedDates : []);
 
             // Group bookings by YYYY-MM-DD
             const byDate = {};
@@ -756,9 +938,10 @@ export function renderCitas(container) {
                 const isOutside = cellDate.getMonth() !== calMonth;
                 const isToday = ymd === todayStr;
                 const isSelected = ymd === selectedDateStr;
-                const isOffDay = !workingDays.includes(cellDate.getDay());
+                const isBlockedDate = blockedSet.has(ymd);
+                const isOffDay = !workingDays.includes(cellDate.getDay()) || isBlockedDate;
                 const dayItems = byDate[ymd] || [];
-                const activeCount = dayItems.filter(x => x.estado !== 'cancelada').length;
+                const activeCount = dayItems.filter(x => x.estado !== 'cancelada' && x.estado !== 'no_asistio').length;
 
                 const pills = dayItems.slice(0, 2).map(it => {
                     const shortName = String(it.clienteNombre || 'Cliente').trim().split(/\s+/).slice(0, 2).join(' ');
@@ -780,7 +963,7 @@ export function renderCitas(container) {
                     <button type="button" class="citas-cal-cell ${isOutside ? 'is-outside' : ''} ${isOffDay ? 'is-offday' : ''} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" data-date="${ymd}">
                         <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
                             <span class="citas-cal-daynum">${cellDate.getDate()}</span>
-                            ${activeCount > 0 ? `<span style="font-size:0.66rem; font-weight:800; padding:0.08rem 0.38rem; border-radius:999px; background:#e3ebff; color:#2855d6;">${activeCount}</span>` : ''}
+                            ${isBlockedDate && !isOutside ? `<span style="font-size:0.6rem; font-weight:800; padding:0.06rem 0.32rem; border-radius:999px; background:#fee2e2; color:#b91c1c;">Cerrado</span>` : (activeCount > 0 ? `<span style="font-size:0.66rem; font-weight:800; padding:0.08rem 0.38rem; border-radius:999px; background:#e3ebff; color:#2855d6;">${activeCount}</span>` : '')}
                         </div>
                         ${pills}
                         ${extra}
@@ -942,6 +1125,14 @@ export function renderCitas(container) {
         });
     }
 
+    const searchInput = document.getElementById('citas-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            searchFilter = searchInput.value || '';
+            renderKpisAndList();
+        });
+    }
+
     // Public link modal
     document.getElementById('btn-citas-public-link').addEventListener('click', async () => {
         if (!uid) {
@@ -1007,13 +1198,15 @@ export function renderCitas(container) {
             { d: 1, t: 'Lun' }, { d: 2, t: 'Mar' }, { d: 3, t: 'Mié' },
             { d: 4, t: 'Jue' }, { d: 5, t: 'Vie' }, { d: 6, t: 'Sáb' }, { d: 0, t: 'Dom' }
         ];
+        let blockedDates = Array.isArray(current.blockedDates) ? [...current.blockedDates].sort() : [];
+        const currentLunch = (current.lunchHour === null || current.lunchHour === '' || current.lunchHour === undefined) ? '' : String(current.lunchHour);
 
         const modal = document.createElement('div');
         modal.id = 'citas-config-modal';
         modal.className = 'modal active';
         modal.style.display = 'flex';
         modal.innerHTML = `
-            <div class="modal-content glass-card" style="max-width:540px; width:94%;">
+            <div class="modal-content glass-card" style="max-width:560px; width:94%; max-height:92dvh; overflow-y:auto;">
                 <div class="modal-header">
                     <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-sliders" style="color:#2855d6;"></i> Configurar Horarios y Cupos</h2>
                     <button type="button" class="close-modal-btn" id="close-citas-config-modal">&times;</button>
@@ -1024,21 +1217,34 @@ export function renderCitas(container) {
                         Activar enlace público de reservas online
                     </label>
                     <div class="form-row">
-                        <div class="form-group">
-                            <label>Hora apertura (0-23)</label>
+                        <div class="form-group" style="margin:0;">
+                            <label>Apertura (0-23)</label>
                             <input type="number" id="cfg-open-hour" min="5" max="20" value="${current.openHour}" required>
                         </div>
-                        <div class="form-group">
-                            <label>Hora cierre (0-23)</label>
+                        <div class="form-group" style="margin:0;">
+                            <label>Cierre (0-23)</label>
                             <input type="number" id="cfg-close-hour" min="6" max="22" value="${current.closeHour}" required>
                         </div>
-                        <div class="form-group">
-                            <label>Autos por hora</label>
+                        <div class="form-group" style="margin:0;">
+                            <label>Autos / hora</label>
                             <input type="number" id="cfg-capacity" min="1" max="20" value="${current.capacityPerSlot}" required>
                         </div>
                     </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Hora de almuerzo (bloqueada en citas online)</label>
+                        <select id="cfg-lunch-hour">
+                            <option value="" ${currentLunch === '' ? 'selected' : ''}>Sin bloqueo (horario corrido)</option>
+                            <option value="11" ${currentLunch === '11' ? 'selected' : ''}>11:00 AM - 12:00 PM</option>
+                            <option value="12" ${currentLunch === '12' ? 'selected' : ''}>12:00 PM - 1:00 PM</option>
+                            <option value="13" ${currentLunch === '13' ? 'selected' : ''}>1:00 PM - 2:00 PM</option>
+                            <option value="14" ${currentLunch === '14' ? 'selected' : ''}>2:00 PM - 3:00 PM</option>
+                        </select>
+                    </div>
                     <div>
-                        <label style="display:block; font-size:0.75rem; font-weight:700; margin-bottom:0.4rem; text-transform:uppercase; color:var(--text-secondary);">Días laborales</label>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem; flex-wrap:wrap;">
+                            <label style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin:0;">Días laborales (desmarca Sáb/Dom para bloquear fines de semana)</label>
+                            <button type="button" id="btn-cfg-block-weekends" class="btn btn-secondary" style="padding:0.2rem 0.55rem; font-size:0.72rem;">Solo Lun–Vie</button>
+                        </div>
                         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                             ${dayLabels.map(x => `
                                 <label style="display:inline-flex; align-items:center; gap:0.4rem; width:auto; margin:0; padding:0.4rem 0.75rem; border-radius:12px; background:#eef1f7; font-size:0.82rem; font-weight:700; color:#1c2434; cursor:pointer; white-space:nowrap; user-select:none; box-shadow:inset 1px 1px 2px rgba(255,255,255,0.85), 2px 2px 5px rgba(176,184,200,0.4);">
@@ -1048,9 +1254,17 @@ export function renderCitas(container) {
                             `).join('')}
                         </div>
                     </div>
-                    <div class="form-group">
+                    <div>
+                        <label style="display:block; font-size:0.75rem; font-weight:700; margin-bottom:0.35rem; text-transform:uppercase; color:var(--text-secondary);">Fechas cerradas / Feriados</label>
+                        <div style="display:flex; gap:0.45rem; align-items:center;">
+                            <input type="date" id="cfg-block-date-input" style="flex:1;">
+                            <button type="button" id="btn-cfg-add-blocked" class="btn btn-secondary" style="white-space:nowrap;"><i class="fa-solid fa-ban"></i> Bloquear fecha</button>
+                        </div>
+                        <div id="cfg-blocked-dates-list" style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.5rem;"></div>
+                    </div>
+                    <div class="form-group" style="margin:0;">
                         <label>Servicios disponibles (uno por línea)</label>
-                        <textarea id="cfg-services" rows="5" style="width:100%;">${escapeHtml((current.services || DEFAULT_BOOKING_SERVICES).join('\n'))}</textarea>
+                        <textarea id="cfg-services" rows="4" style="width:100%;">${escapeHtml((current.services || DEFAULT_BOOKING_SERVICES).join('\n'))}</textarea>
                     </div>
                     <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
                         <button type="button" id="cancel-citas-config" class="btn btn-secondary">Cancelar</button>
@@ -1065,10 +1279,53 @@ export function renderCitas(container) {
         modal.querySelector('#cancel-citas-config').addEventListener('click', closeM);
         modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
 
+        const renderBlockedChips = () => {
+            const wrap = modal.querySelector('#cfg-blocked-dates-list');
+            if (!wrap) return;
+            if (!blockedDates.length) {
+                wrap.innerHTML = `<span style="font-size:0.78rem; color:#6b778d;">Sin fechas bloqueadas puntuales.</span>`;
+                return;
+            }
+            wrap.innerHTML = blockedDates.map(dt => `
+                <span style="display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.6rem; border-radius:999px; background:#fee2e2; color:#b91c1c; font-size:0.78rem; font-weight:700;">
+                    ${escapeHtml(dt)}
+                    <button type="button" class="btn-rm-blocked-date" data-date="${escapeHtml(dt)}" style="border:none; background:none; color:#b91c1c; cursor:pointer; font-weight:900; padding:0; line-height:1;">&times;</button>
+                </span>
+            `).join('');
+            wrap.querySelectorAll('.btn-rm-blocked-date').forEach(b => {
+                b.addEventListener('click', () => {
+                    const targetD = b.getAttribute('data-date');
+                    blockedDates = blockedDates.filter(x => x !== targetD);
+                    renderBlockedChips();
+                });
+            });
+        };
+        renderBlockedChips();
+
+        modal.querySelector('#btn-cfg-add-blocked')?.addEventListener('click', () => {
+            const val = modal.querySelector('#cfg-block-date-input')?.value;
+            if (!val) return;
+            if (!blockedDates.includes(val)) {
+                blockedDates.push(val);
+                blockedDates.sort();
+                renderBlockedChips();
+            }
+            modal.querySelector('#cfg-block-date-input').value = '';
+        });
+
+        modal.querySelector('#btn-cfg-block-weekends')?.addEventListener('click', () => {
+            modal.querySelectorAll('.cfg-day-cb').forEach(cb => {
+                const d = parseInt(cb.value, 10);
+                cb.checked = d >= 1 && d <= 5;
+            });
+        });
+
         modal.querySelector('#citas-config-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const openH = Math.max(5, Math.min(21, parseInt(modal.querySelector('#cfg-open-hour').value, 10) || 8));
             const closeH = Math.max(openH + 1, Math.min(23, parseInt(modal.querySelector('#cfg-close-hour').value, 10) || 17));
+            const lunchRaw = modal.querySelector('#cfg-lunch-hour').value;
+            const lunchH = lunchRaw === '' ? null : parseInt(lunchRaw, 10);
             const cap = Math.max(1, parseInt(modal.querySelector('#cfg-capacity').value, 10) || 2);
             const days = Array.from(modal.querySelectorAll('.cfg-day-cb:checked')).map(cb => parseInt(cb.value, 10));
             const services = modal.querySelector('#cfg-services').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -1078,8 +1335,10 @@ export function renderCitas(container) {
                 enabled,
                 openHour: openH,
                 closeHour: closeH,
+                lunchHour: lunchH,
                 capacityPerSlot: cap,
-                workingDays: days.length ? days : [1, 2, 3, 4, 5, 6],
+                workingDays: days.length ? days : [1, 2, 3, 4, 5],
+                blockedDates,
                 services: services.length ? services : DEFAULT_BOOKING_SERVICES
             };
             db.config_taller = db.config_taller || {};
@@ -1087,7 +1346,8 @@ export function renderCitas(container) {
             saveDatabase(db);
             try {
                 await publishBookingConfig(db, allBookings, newCfg);
-                showToast('Horarios y reservas online actualizados', 'success');
+                renderKpisAndList();
+                showToast('Horarios y bloqueos actualizados', 'success');
                 closeM();
             } catch (err) {
                 console.error(err);
@@ -1104,18 +1364,40 @@ export function renderCitas(container) {
         const cfg = { ...DEFAULT_BOOKING_CONFIG, ...(db.config_taller?.booking_config || {}) };
         const services = cfg.services || DEFAULT_BOOKING_SERVICES;
         const defaultDate = prefillDate || selectedDateStr || formatYMD(new Date());
+        const lunchH = (cfg.lunchHour === null || cfg.lunchHour === '' || cfg.lunchHour === undefined) ? null : Number(cfg.lunchHour);
+        const clientsSorted = [...(db.clientes || [])].sort((a, b) => String(a.Nombre || '').localeCompare(String(b.Nombre || '')));
+
+        const hourOpts = [];
+        for (let h = Number(cfg.openHour || 8); h < Number(cfg.closeHour || 17); h++) {
+            if (lunchH !== null && h === lunchH) continue;
+            const key = `${String(h).padStart(2, '0')}:00`;
+            hourOpts.push(`<option value="${key}">${formatHourPretty(key)}</option>`);
+        }
 
         const modal = document.createElement('div');
         modal.id = 'citas-new-modal';
         modal.className = 'modal active';
         modal.style.display = 'flex';
         modal.innerHTML = `
-            <div class="modal-content glass-card" style="max-width:520px; width:94%;">
+            <div class="modal-content glass-card" style="max-width:540px; width:94%; max-height:92dvh; overflow-y:auto;">
                 <div class="modal-header">
                     <h2 style="margin:0; font-size:1.15rem;"><i class="fa-solid fa-calendar-plus" style="color:#2855d6;"></i> Agendar Nueva Cita</h2>
                     <button type="button" class="close-modal-btn" id="close-citas-new-modal">&times;</button>
                 </div>
                 <form id="citas-new-form" style="margin-top:0.75rem;">
+                    <div style="padding:0.75rem; border-radius:16px; background:#eef1f7; margin-bottom:0.85rem; display:grid; gap:0.55rem;">
+                        <div class="form-group" style="margin:0;">
+                            <label><i class="fa-solid fa-magnifying-glass" style="color:#2855d6;"></i> Buscar cliente ya registrado (opcional)</label>
+                            <select id="new-cita-client-picker">
+                                <option value="">— Cliente nuevo / escribir manualmente —</option>
+                                ${clientsSorted.map(cl => `<option value="${escapeHtml(cl.Codigo_Cliente || '')}">${escapeHtml(cl.Nombre || '')}${cl['Telefono 1 '] ? ` (${escapeHtml(cl['Telefono 1 '])})` : ''}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group" id="new-cita-veh-picker-wrap" style="margin:0; display:none;">
+                            <label>Vehículo registrado del cliente</label>
+                            <select id="new-cita-veh-picker"></select>
+                        </div>
+                    </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label>Fecha *</label>
@@ -1124,11 +1406,7 @@ export function renderCitas(container) {
                         <div class="form-group">
                             <label>Hora *</label>
                             <select id="new-cita-hora" required>
-                                ${Array.from({ length: Math.max(1, (cfg.closeHour || 17) - (cfg.openHour || 8)) }, (_, i) => {
-                                    const h = (cfg.openHour || 8) + i;
-                                    const key = `${String(h).padStart(2, '0')}:00`;
-                                    return `<option value="${key}">${formatHourPretty(key)}</option>`;
-                                }).join('')}
+                                ${hourOpts.join('')}
                             </select>
                         </div>
                     </div>
@@ -1144,12 +1422,22 @@ export function renderCitas(container) {
                     </div>
                     <div class="form-row">
                         <div class="form-group">
+                            <label>DUI (opcional)</label>
+                            <input type="text" id="new-cita-dui" placeholder="00000000-0">
+                        </div>
+                        <div class="form-group">
                             <label>Placa *</label>
                             <input type="text" id="new-cita-placa" required placeholder="P561457" style="text-transform:uppercase;">
                         </div>
+                    </div>
+                    <div class="form-row">
                         <div class="form-group">
                             <label>Marca / Modelo</label>
                             <input type="text" id="new-cita-veh" placeholder="Toyota Hilux">
+                        </div>
+                        <div class="form-group">
+                            <label>Técnico / Asesor asignado</label>
+                            <select id="new-cita-tecnico">${getTechOptionsHtml('')}</select>
                         </div>
                     </div>
                     <div class="form-group">
@@ -1175,6 +1463,46 @@ export function renderCitas(container) {
         modal.querySelector('#cancel-citas-new').addEventListener('click', closeM);
         modal.addEventListener('click', (e) => { if (e.target === modal) closeM(); });
 
+        const clientPicker = modal.querySelector('#new-cita-client-picker');
+        const vehPickerWrap = modal.querySelector('#new-cita-veh-picker-wrap');
+        const vehPicker = modal.querySelector('#new-cita-veh-picker');
+
+        const fillVehicleFields = (veh) => {
+            if (!veh) return;
+            modal.querySelector('#new-cita-placa').value = String(veh.Placas || veh.Placa || '').toUpperCase();
+            modal.querySelector('#new-cita-veh').value = [veh.Marca, veh.Modelo, veh['Año'] || veh.Anio].filter(Boolean).join(' ');
+        };
+
+        clientPicker?.addEventListener('change', () => {
+            const code = clientPicker.value;
+            const cl = (db.clientes || []).find(c => c.Codigo_Cliente === code);
+            if (!cl) {
+                vehPickerWrap.style.display = 'none';
+                return;
+            }
+            modal.querySelector('#new-cita-cliente').value = cl.Nombre || '';
+            modal.querySelector('#new-cita-tel').value = cl['Telefono 1 '] || cl.Telefono || '';
+            modal.querySelector('#new-cita-dui').value = cl['Num Doc'] || cl.DUI || '';
+
+            const clientVehs = (db.vehiculos || []).filter(v => v.Codigo_Cliente === code);
+            if (clientVehs.length) {
+                vehPickerWrap.style.display = 'block';
+                vehPicker.innerHTML = clientVehs.map(v => {
+                    const label = `${v.Placas || v.Placa || 'S/P'} — ${[v.Marca, v.Modelo, v['Año'] || v.Anio].filter(Boolean).join(' ')}`;
+                    return `<option value="${escapeHtml(v.ID_Vehiculo || v.Placas || '')}">${escapeHtml(label)}</option>`;
+                }).join('');
+                fillVehicleFields(clientVehs[0]);
+            } else {
+                vehPickerWrap.style.display = 'none';
+            }
+        });
+
+        vehPicker?.addEventListener('change', () => {
+            const val = vehPicker.value;
+            const veh = (db.vehiculos || []).find(v => (v.ID_Vehiculo || v.Placas || '') === val);
+            fillVehicleFields(veh);
+        });
+
         modal.querySelector('#citas-new-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!uid || typeof dbFirestore === 'undefined' || !dbFirestore) {
@@ -1182,6 +1510,7 @@ export function renderCitas(container) {
                 return;
             }
             const id = `CITA-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+            const techId = modal.querySelector('#new-cita-tecnico')?.value || '';
             const data = {
                 id,
                 workshopId: uid,
@@ -1189,8 +1518,11 @@ export function renderCitas(container) {
                 hora: modal.querySelector('#new-cita-hora').value,
                 clienteNombre: modal.querySelector('#new-cita-cliente').value.trim(),
                 clienteTelefono: modal.querySelector('#new-cita-tel').value.trim(),
+                clienteDui: modal.querySelector('#new-cita-dui').value.trim(),
                 placa: modal.querySelector('#new-cita-placa').value.trim().toUpperCase(),
                 vehiculoDesc: modal.querySelector('#new-cita-veh').value.trim(),
+                tecnicoId: techId,
+                tecnicoNombre: getTechNameById(techId),
                 servicio: modal.querySelector('#new-cita-servicio').value,
                 notas: modal.querySelector('#new-cita-notas').value.trim(),
                 estado: 'confirmada',

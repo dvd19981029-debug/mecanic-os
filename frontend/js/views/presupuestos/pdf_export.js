@@ -2,7 +2,7 @@
  * Mecanic OS - Presupuestos: Generación de HTML, Visor y Descarga de PDF
  */
 
-import { getDatabase, getWorkshopConfig } from '../../../app.js?v=102';
+import { getDatabase, getWorkshopConfig } from '../../../app.js?v=103';
 import { showToast, escapeHtml } from '../../utils.js?v=95';
 import { stripProductApplication, numeroALetras, calculateBudgetTotals } from './totals.js?v=1';
 import {

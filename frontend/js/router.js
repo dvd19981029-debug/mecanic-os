@@ -2,27 +2,27 @@
  * Mecanic OS - Routing & Navigation Module
  */
 
-import { renderTallerDashboard } from './views/dashboard.js?v=84';
-import { renderConfiguracion } from './views/configuracion.js?v=105';
-import { renderLanding } from './views/landing.js?v=92';
-import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=111';
-import { renderVehiculos } from './views/vehiculos.js?v=120';
-import { renderRevision21 } from './views/revision21.js?v=96';
-import { renderPresupuestos } from './views/presupuestos.js?v=178';
-import { renderKanban } from './views/kanban.js?v=83';
+import { renderTallerDashboard } from './views/dashboard.js?v=85';
+import { renderConfiguracion } from './views/configuracion.js?v=106';
+import { renderLanding } from './views/landing.js?v=93';
+import { renderClientesVehiculos } from './views/clientes_vehiculos.js?v=112';
+import { renderVehiculos } from './views/vehiculos.js?v=121';
+import { renderRevision21 } from './views/revision21.js?v=97';
+import { renderPresupuestos } from './views/presupuestos.js?v=179';
+import { renderKanban } from './views/kanban.js?v=84';
 
-import { renderFacturador } from './views/facturador.js?v=181';
-import { renderVentaRapida } from './views/venta_rapida.js?v=131';
-import { renderCaja } from './views/caja.js?v=109';
-import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=83';
-import { renderInventario } from './views/inventario.js?v=101';
-import { renderGastos } from './views/gastos.js?v=108';
-import { renderDashboardBI } from './views/dashboard_bi.js?v=83';
-import { renderPlanilla } from './views/planilla.js?v=83';
-import { renderComisiones } from './views/comisiones.js?v=83';
-import { renderTrabajosTaller } from './views/trabajos.js?v=99';
-import { renderIngresos } from './views/ingresos.js?v=104';
-import { renderLibrosIVA } from './views/libros_iva.js?v=25';
+import { renderFacturador } from './views/facturador.js?v=182';
+import { renderVentaRapida } from './views/venta_rapida.js?v=132';
+import { renderCaja } from './views/caja.js?v=110';
+import { renderCuentasCobrar } from './views/cuentas_cobrar.js?v=84';
+import { renderInventario } from './views/inventario.js?v=102';
+import { renderGastos } from './views/gastos.js?v=109';
+import { renderDashboardBI } from './views/dashboard_bi.js?v=84';
+import { renderPlanilla } from './views/planilla.js?v=84';
+import { renderComisiones } from './views/comisiones.js?v=84';
+import { renderTrabajosTaller } from './views/trabajos.js?v=100';
+import { renderIngresos } from './views/ingresos.js?v=105';
+import { renderLibrosIVA } from './views/libros_iva.js?v=26';
 import {
     renderRegistroSaaS,
     renderTerminosSaaS,
@@ -30,24 +30,24 @@ import {
     renderPagoSuscripcionSaaS,
     renderPagoSuscripcionWompiCallback,
     renderAdminSolicitudes
-} from './views/saas.js?v=122';
+} from './views/saas.js?v=123';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=8';
-import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=11';
-import { renderCitas } from './views/citas.js?v=10';
-import { renderCitaPublica } from './views/cita_publica.js?v=4';
+import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=12';
+import { renderCitas } from './views/citas.js?v=11';
+import { renderCitaPublica } from './views/cita_publica.js?v=5';
 import {
     renderLockScreen,
     renderSaaSAdminLogin
-} from './views/auth.js?v=97';
+} from './views/auth.js?v=98';
 
 import {
     getActiveUser,
     saveDatabase,
     setSecureDteConfig
-} from '../app.js?v=102';
+} from '../app.js?v=103';
 
 import { showToast } from './utils.js?v=95';
-import { maybeShowNewFeatureAnnouncement, startFeatureAnnouncementScheduler } from './ui.js?v=100';
+import { maybeShowNewFeatureAnnouncement, startFeatureAnnouncementScheduler, startCitasBadgeListener } from './ui.js?v=101';
 
 const routes = {
     'taller-dashboard': renderTallerDashboard,
@@ -350,6 +350,7 @@ export function handleRouting() {
             if (mobileDockEl) mobileDockEl.style.display = '';
             if (appContainer) appContainer.style.gridTemplateColumns = '';
             startFeatureAnnouncementScheduler();
+            startCitasBadgeListener();
             maybeShowNewFeatureAnnouncement({ isLoggedIn: !!getActiveUser() });
         }
         

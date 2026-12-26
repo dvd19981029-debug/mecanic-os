@@ -2,33 +2,33 @@ import {
     getDatabase,
     getActiveUser,
     getBudgetGrandTotal
-} from '../../app.js?v=102';
+} from '../../app.js?v=103';
 import { safe } from '../utils.js?v=72';
-import { exportBudgetPDF } from './presupuestos.js?v=178';
-import { renderInvoicingWorkspace } from './facturador/workspace.js?v=20';
+import { exportBudgetPDF } from './presupuestos.js?v=179';
+import { renderInvoicingWorkspace } from './facturador/workspace.js?v=21';
 import {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=19';
+} from './facturador/dte_documents.js?v=20';
 import {
     openInvalidatedBudgetsModal,
     reemitBudget,
     queryDteStatusMH,
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=20';
+} from './facturador/dte_actions.js?v=21';
 
-export { renderInvoicingWorkspace } from './facturador/workspace.js?v=20';
+export { renderInvoicingWorkspace } from './facturador/workspace.js?v=21';
 export {
     viewDtePdf,
     sendDteEmailToClient,
     printDteTicket
-} from './facturador/dte_documents.js?v=19';
+} from './facturador/dte_documents.js?v=20';
 export {
     openInvalidateDteModal,
     openEmitNcDteModal
-} from './facturador/dte_actions.js?v=20';
+} from './facturador/dte_actions.js?v=21';
 
 // Expose functions globally for other views (like clientes_vehiculos)
 if (typeof window !== 'undefined') {

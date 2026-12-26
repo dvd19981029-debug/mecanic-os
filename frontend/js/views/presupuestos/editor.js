@@ -7,7 +7,7 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../../app.js?v=102';
+} from '../../../app.js?v=103';
 import {
     showToast,
     escapeHtml,
@@ -17,8 +17,8 @@ import {
 } from '../../utils.js?v=95';
 import { peekNextBudgetCorrelativo, assignBudgetCorrelativo } from '../../correlativo.js?v=2';
 import { stripProductApplication, calculateBudgetTotals } from './totals.js?v=1';
-import { exportBudgetPDF, downloadBudgetPdf } from './pdf_export.js?v=13';
-import { openSendBudgetEmailModal } from './email_modals.js?v=13';
+import { exportBudgetPDF, downloadBudgetPdf } from './pdf_export.js?v=14';
+import { openSendBudgetEmailModal } from './email_modals.js?v=14';
 
 export function renderBudgetEditor(container, budget) {
     const db = getDatabase();

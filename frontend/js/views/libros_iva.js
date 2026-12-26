@@ -1,4 +1,4 @@
-import { getDatabase, getBudgetGrandTotal } from '../../app.js?v=102';
+import { getDatabase, getBudgetGrandTotal } from '../../app.js?v=103';
 import { html, safe, escapeHtml, showToast, downloadExcelReport } from '../utils.js?v=94';
 
 let activeLibroTab = 'ventas';

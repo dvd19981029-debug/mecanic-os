@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=102';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=103';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -541,4 +541,60 @@ export function maybeShowNewFeatureAnnouncement(options = {}) {
     const tryBtn = modal.querySelector('#btn-feature-announce-try');
     if (tryBtn) tryBtn.addEventListener('click', () => dismiss(true));
     modal.addEventListener('click', (e) => { if (e.target === modal) dismiss(false); });
+}
+
+// Live badge on sidebar "Agenda / Citas" for pending online bookings
+let _citasBadgeUnsub = null;
+let _citasBadgeUid = null;
+let _citasBadgePrevCount = null;
+
+function _renderCitasSidebarBadge(count) {
+    if (typeof document === 'undefined') return;
+    const menuItem = document.querySelector('.menu-item[data-route="citas"]');
+    if (!menuItem) return;
+    let badge = menuItem.querySelector('#citas-sidebar-badge');
+    if (!count || count <= 0) {
+        if (badge) badge.remove();
+        return;
+    }
+    if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'citas-sidebar-badge';
+        badge.style.cssText = 'margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#ef4444; color:#ffffff; font-size:0.7rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 10px -2px rgba(239,68,68,0.55);';
+        menuItem.appendChild(badge);
+    }
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.title = `${count} ${count === 1 ? 'cita pendiente' : 'citas pendientes'} por confirmar`;
+}
+
+export function startCitasBadgeListener() {
+    if (typeof window === 'undefined' || typeof dbFirestore === 'undefined' || !dbFirestore) return;
+    const uid = (typeof dataService !== 'undefined' && dataService.activeUserUid)
+        || (typeof currentFirebaseUser !== 'undefined' && currentFirebaseUser && currentFirebaseUser.uid)
+        || localStorage.getItem('mecanic_os_workshop_uid')
+        || '';
+    if (!uid) return;
+    if (_citasBadgeUid === uid && _citasBadgeUnsub) return;
+
+    if (typeof _citasBadgeUnsub === 'function') {
+        try { _citasBadgeUnsub(); } catch (_) {}
+        _citasBadgeUnsub = null;
+    }
+    _citasBadgeUid = uid;
+    _citasBadgePrevCount = null;
+
+    _citasBadgeUnsub = dbFirestore.collection('public_bookings')
+        .where('workshopId', '==', uid)
+        .where('estado', '==', 'solicitada')
+        .onSnapshot((snap) => {
+            const count = snap.size || 0;
+            _renderCitasSidebarBadge(count);
+            if (_citasBadgePrevCount !== null && count > _citasBadgePrevCount) {
+                const currentHash = (window.location.hash || '').slice(1).split('?')[0];
+                if (currentHash !== 'citas') {
+                    showToast(`Tienes ${count} ${count === 1 ? 'cita nueva' : 'citas nuevas'} por confirmar en Agenda / Citas`, 'info');
+                }
+            }
+            _citasBadgePrevCount = count;
+        }, () => {});
 }

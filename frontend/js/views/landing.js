@@ -1,4 +1,4 @@
-import { saveDatabase, setActiveUser } from '../../app.js?v=102';
+import { saveDatabase, setActiveUser } from '../../app.js?v=103';
 import { showToast, html, safe, escapeHtml } from '../utils.js?v=72';
 
 const LANDING_CLAY_STYLES = `

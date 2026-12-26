@@ -33,7 +33,7 @@ import {
     getGirosOptionsHtml,
     getValidEconomicActivityCode,
     maybeShowNewFeatureAnnouncement
-} from './js/ui.js?v=100';
+} from './js/ui.js?v=101';
 
 // Expose critical functions globally to window for legacy compatibility
 window.showToast = showToast;

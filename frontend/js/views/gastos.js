@@ -1,12 +1,12 @@
 import {
     getDatabase,
     getActiveUser
-} from '../../app.js?v=102';
-import { renderEgresosTab } from './gastos/egresos.js?v=12';
-import { renderComprasTab } from './gastos/compras.js?v=13';
-import { renderCxpTab, renderProveedoresTab } from './gastos/cxp_proveedores.js?v=13';
-import { renderDtesRecibidosTab } from './gastos/dtes_recibidos.js?v=12';
-import { renderReporteriaTab } from './gastos/reporteria.js?v=12';
+} from '../../app.js?v=103';
+import { renderEgresosTab } from './gastos/egresos.js?v=13';
+import { renderComprasTab } from './gastos/compras.js?v=14';
+import { renderCxpTab, renderProveedoresTab } from './gastos/cxp_proveedores.js?v=14';
+import { renderDtesRecibidosTab } from './gastos/dtes_recibidos.js?v=13';
+import { renderReporteriaTab } from './gastos/reporteria.js?v=13';
 
 let activeGastosTab = 'egresos';
 
