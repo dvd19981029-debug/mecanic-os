@@ -1,6 +1,6 @@
 import {
     getWorkshopConfig
-} from '../../../app.js?v=100';
+} from '../../../app.js?v=101';
 import {
     showToast,
     escapeHtml,

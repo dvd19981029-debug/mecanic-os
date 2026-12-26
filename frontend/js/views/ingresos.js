@@ -3,7 +3,7 @@ import {
     saveDatabase,
     getActiveUser,
     getWorkshopConfig
-} from '../../app.js?v=100';
+} from '../../app.js?v=101';
 
 import { html, safe, escapeHtml, showToast, makeSelectSearchable } from '../utils.js?v=72';
 import {

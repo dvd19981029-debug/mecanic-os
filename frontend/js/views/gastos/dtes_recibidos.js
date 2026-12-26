@@ -2,7 +2,7 @@ import {
     getDatabase,
     saveDatabase,
     getActiveUser
-} from '../../../app.js?v=100';
+} from '../../../app.js?v=101';
 import {
     showToast,
     escapeHtml

@@ -187,7 +187,7 @@ const dataService = {
         }
         const defaultRolePermissions = {
             "Administrador": [
-                "taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban",
+                "taller-dashboard", "citas", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban",
                 "facturador", "venta-rapida", "cuentas-cobrar", "inventario", "gastos", "planilla",
                 "dashboard-bi", "configuracion", "comisiones"
             ],
@@ -195,7 +195,7 @@ const dataService = {
                 "taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "kanban", "comisiones"
             ],
             "Recepcionista": [
-                "taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban",
+                "taller-dashboard", "citas", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban",
                 "facturador", "venta-rapida", "caja", "cuentas-cobrar", "comisiones"
             ]
         };

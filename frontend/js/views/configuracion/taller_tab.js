@@ -7,7 +7,7 @@ import {
     setupMunicipiosSelect,
     getGirosOptionsHtml,
     getActiveUser
-} from '../../../app.js?v=100';
+} from '../../../app.js?v=101';
 
 import { showToast } from '../../utils.js?v=72';
 import { compressImage, uploadImageToStorage } from '../../imageService.js';
@@ -451,6 +451,7 @@ export function bindTallerTab(container, ctx) {
 
     const appViewsConfig = [
         { route: 'taller-dashboard', label: 'Panel Taller', icon: 'fa-solid fa-gauge-high' },
+        { route: 'citas', label: 'Agenda / Citas', icon: 'fa-solid fa-calendar-check' },
         { route: 'clientes-vehiculos', label: 'Clientes y Autos', icon: 'fa-solid fa-users-gear' },
         { route: 'vehiculos', label: 'Gestión de Vehículos', icon: 'fa-solid fa-car' },
         { route: 'ingresos', label: 'Recepción / Ingresos', icon: 'fa-solid fa-file-signature' },
@@ -575,7 +576,7 @@ export function bindTallerTab(container, ctx) {
                 if (role === "Administrador") {
                     allowed = appViewsConfig.map(v => v.route);
                 } else if (role === "Recepcionista") {
-                    allowed = ["taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban", "facturador", "venta-rapida", "caja", "cuentas-cobrar", "comisiones"];
+                    allowed = ["taller-dashboard", "citas", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "kanban", "facturador", "venta-rapida", "caja", "cuentas-cobrar", "comisiones"];
                 } else {
                     allowed = ["taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "kanban"];
                 }

@@ -5,7 +5,7 @@
 import {
     saveDatabase,
     getActiveUser
-} from '../../../app.js?v=100';
+} from '../../../app.js?v=101';
 
 import { showToast, html } from '../../utils.js?v=72';
 

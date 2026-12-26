@@ -3,7 +3,7 @@
  * Contains functions that interact with the browser DOM and view states.
  */
 
-import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=100';
+import { getDatabase, saveDatabase, getActiveUser, getWorkshopConfig } from '../app.js?v=101';
 
 // Local list of dismissed notification IDs
 let dismissedNotifications = [];
@@ -76,13 +76,13 @@ export function updateUserUI() {
             const searchRole = normalizedRole.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             if (searchRole === "administrador") {
                 allowedRoutes = [
-                    "taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "trabajos-taller", "kanban",
+                    "taller-dashboard", "citas", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "trabajos-taller", "kanban",
                     "facturador", "venta-rapida", "caja", "cuentas-cobrar", "inventario", "gastos", "planilla",
                     "comisiones", "dashboard-bi", "libros-iva", "configuracion"
                 ];
             } else if (searchRole === "recepcionista") {
                 allowedRoutes = [
-                    "taller-dashboard", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "trabajos-taller", "kanban",
+                    "taller-dashboard", "citas", "clientes-vehiculos", "ingresos", "revision-21", "presupuestos", "trabajos-taller", "kanban",
                     "facturador", "venta-rapida", "caja", "cuentas-cobrar", "comisiones"
                 ];
             } else {
