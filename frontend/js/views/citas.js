@@ -13,8 +13,9 @@ import {
 } from '../utils.js?v=95';
 import {
     DEFAULT_BOOKING_CONFIG,
-    DEFAULT_BOOKING_SERVICES
-} from './cita_publica.js?v=3';
+    DEFAULT_BOOKING_SERVICES,
+    DEFAULT_VEHICLE_CATALOG
+} from './cita_publica.js?v=4';
 
 let _citasUnsub = null;
 
@@ -66,6 +67,40 @@ function computeOccupiedSlots(bookings) {
     return map;
 }
 
+function buildPublicVehicleCatalog(db) {
+    const catalog = {};
+    const add = (brand, model) => {
+        const b = String(brand || '').trim().toUpperCase();
+        if (!b) return;
+        if (!catalog[b]) catalog[b] = new Set();
+        const m = String(model || '').trim().toUpperCase();
+        if (m) catalog[b].add(m);
+    };
+
+    const marcas = Array.isArray(db?.marcas_vehiculos) ? db.marcas_vehiculos : [];
+    const modelos = Array.isArray(db?.modelos_vehiculos) ? db.modelos_vehiculos : [];
+    const brandById = {};
+    marcas.forEach(m => {
+        const id = m.ID_Marca || m.id;
+        const name = m.Nombre || m.Marca || m.nombre || '';
+        if (id && name) brandById[id] = name;
+        if (name) add(name, '');
+    });
+    modelos.forEach(mod => {
+        const brandName = mod.Marca || brandById[mod.ID_Marca] || '';
+        const modelName = mod.Nombre || mod.Modelo || mod.nombre || '';
+        if (brandName) add(brandName, modelName);
+    });
+
+    if (Object.keys(catalog).length === 0) return DEFAULT_VEHICLE_CATALOG;
+
+    const out = {};
+    Object.keys(catalog).sort((a, b) => a.localeCompare(b)).forEach(b => {
+        out[b] = Array.from(catalog[b]).sort((a, c) => a.localeCompare(c));
+    });
+    return out;
+}
+
 async function publishBookingConfig(db, bookings, customCfg) {
     const uid = getWorkshopUid();
     if (!uid || typeof dbFirestore === 'undefined' || !dbFirestore) {
@@ -89,6 +124,7 @@ async function publishBookingConfig(db, bookings, customCfg) {
         capacityPerSlot: Math.max(1, Number(merged.capacityPerSlot || 2)),
         workingDays: Array.isArray(merged.workingDays) && merged.workingDays.length ? merged.workingDays : DEFAULT_BOOKING_CONFIG.workingDays,
         services: Array.isArray(merged.services) && merged.services.length ? merged.services : DEFAULT_BOOKING_SERVICES,
+        vehicleCatalog: buildPublicVehicleCatalog(db),
         occupiedSlots: computeOccupiedSlots(bookings),
         updatedAt: new Date().toISOString()
     };
@@ -300,7 +336,7 @@ export function renderCitas(container) {
                             ${c.origen === 'online' ? '<span style="font-size:0.68rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px; background:#eef1f7; color:#2855d6;">Online</span>' : ''}
                         </div>
                         <div style="font-size:0.82rem; color:#4b5563; margin-top:0.2rem;">
-                            <strong>${escapeHtml(c.servicio || 'Servicio')}</strong>${c.vehiculoDesc ? ` · ${escapeHtml(c.vehiculoDesc)}` : ''}${c.clienteTelefono ? ` · Tel: ${escapeHtml(c.clienteTelefono)}` : ''}
+                            <strong>${escapeHtml(c.servicio || 'Servicio')}</strong>${c.vehiculoDesc ? ` · ${escapeHtml(c.vehiculoDesc)}` : ''}${c.color ? ` (${escapeHtml(c.color)})` : ''}${c.clienteTelefono ? ` · Tel: ${escapeHtml(c.clienteTelefono)}` : ''}${c.clienteDui ? ` · DUI: ${escapeHtml(c.clienteDui)}` : ''}
                         </div>
                         ${c.notas ? `<div style="font-size:0.78rem; color:#6b778d; margin-top:0.15rem;">"${escapeHtml(c.notas)}"</div>` : ''}
                     </div>
@@ -362,8 +398,10 @@ export function renderCitas(container) {
                 const cleanPlaca = String(cita.placa || '').trim().toUpperCase();
                 const cleanPhone = String(cita.clienteTelefono || '').replace(/\D/g, '');
 
+                const cleanDui = String(cita.clienteDui || '').replace(/\D/g, '');
                 let client = db.clientes.find(cl =>
-                    (cleanPhone && String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone)
+                    (cleanDui && String(cl['Num Doc'] || cl.DUI || '').replace(/\D/g, '') === cleanDui)
+                    || (cleanPhone && String(cl['Telefono 1 '] || cl.Telefono || '').replace(/\D/g, '') === cleanPhone)
                     || (cita.clienteNombre && String(cl.Nombre || '').trim().toLowerCase() === cita.clienteNombre.trim().toLowerCase())
                 );
                 if (!client && cita.clienteNombre) {
@@ -372,23 +410,35 @@ export function renderCitas(container) {
                         Codigo_Cliente: code,
                         Nombre: cita.clienteNombre.toUpperCase(),
                         'Telefono 1 ': cita.clienteTelefono || '',
+                        'Tipo Cliente': 'NATURAL',
                         Tipo_Cliente: 'NATURAL',
-                        Contribuyente: 'NO'
+                        'Contribuyente?': 'NO',
+                        Contribuyente: 'NO',
+                        'Tipo Doc': cita.clienteDui ? 'DUI' : '',
+                        'Num Doc': cita.clienteDui || ''
                     };
                     db.clientes.unshift(client);
+                } else if (client && cita.clienteDui && !client['Num Doc']) {
+                    client['Tipo Doc'] = 'DUI';
+                    client['Num Doc'] = cita.clienteDui;
                 }
 
                 if (cleanPlaca) {
                     const existsVeh = db.vehiculos.find(v => String(v.Placas || v.Placa || '').trim().toUpperCase() === cleanPlaca);
                     if (!existsVeh && client) {
                         const parts = String(cita.vehiculoDesc || '').trim().split(/\s+/);
+                        const vehMarca = (cita.marca || parts[0] || '').toUpperCase();
+                        const vehModelo = (cita.modelo || parts.slice(1).join(' ') || '').toUpperCase();
                         db.vehiculos.unshift({
                             ID_Vehiculo: 'VEH-' + Date.now().toString(36).toUpperCase(),
                             Codigo_Cliente: client.Codigo_Cliente,
+                            Nombre_Cliente: client.Nombre,
                             Placas: cleanPlaca,
                             Placa: cleanPlaca,
-                            Marca: parts[0] || '',
-                            Modelo: parts.slice(1).join(' ') || ''
+                            Marca: vehMarca,
+                            Modelo: vehModelo,
+                            'Año': cita.anio || '',
+                            Color: (cita.color || '').toUpperCase()
                         });
                     }
                 }

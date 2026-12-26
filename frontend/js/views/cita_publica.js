@@ -25,6 +25,26 @@ export const DEFAULT_BOOKING_CONFIG = {
     services: DEFAULT_BOOKING_SERVICES
 };
 
+export const DEFAULT_VEHICLE_CATALOG = {
+    'TOYOTA': ['COROLLA', 'HILUX', 'RAV4', 'YARIS', 'PRADO', 'TACOMA', 'FORTUNER', 'HIACE', '4RUNNER', 'CAMRY', 'TERCEL'],
+    'HONDA': ['CIVIC', 'CR-V', 'FIT', 'HR-V', 'ACCORD', 'PILOT', 'CITY', 'ODYSSEY'],
+    'HYUNDAI': ['ELANTRA', 'TUCSON', 'ACCENT', 'SANTA FE', 'H1', 'H100', 'GRAND I10', 'CRETA', 'KONA'],
+    'KIA': ['RIO', 'SPORTAGE', 'SOUL', 'SORENTO', 'FORTE', 'PICANTO', 'SELTOS', 'K2700'],
+    'NISSAN': ['SENTRA', 'FRONTIER', 'VERSA', 'ROGUE', 'X-TRAIL', 'KICKS', 'PATHFINDER', 'NAVARA', 'URVAN'],
+    'MAZDA': ['MAZDA 3', 'MAZDA 2', 'CX-5', 'CX-3', 'CX-30', 'BT-50', 'MAZDA 6'],
+    'MITSUBISHI': ['L200', 'LANCER', 'OUTLANDER', 'MONTERO', 'ASX', 'MIRAGE', 'XPANDER'],
+    'FORD': ['RANGER', 'ESCAPE', 'EXPLORER', 'F-150', 'FOCUS', 'FIESTA', 'ECOSPORT', 'EDGE'],
+    'CHEVROLET': ['SPARK', 'AVEO', 'CRUZE', 'TRACKER', 'TRAX', 'COLORADO', 'SILVERADO', 'CAPTIVA'],
+    'VOLKSWAGEN': ['JETTA', 'TIGUAN', 'AMAROK', 'GOLF', 'POLO', 'PASSAT', 'TAOS'],
+    'SUZUKI': ['SWIFT', 'VITARA', 'JIMNY', 'ERTIGA', 'ALTO', 'BALENO', 'S-CROSS'],
+    'ISUZU': ['D-MAX', 'MU-X', 'NKR', 'NPR', 'NHR'],
+    'BMW': ['SERIE 3', 'SERIE 5', 'X1', 'X3', 'X5'],
+    'MERCEDES-BENZ': ['CLASE C', 'CLASE E', 'GLA', 'GLC', 'SPRINTER'],
+    'AUDI': ['A3', 'A4', 'Q3', 'Q5', 'Q7'],
+    'JEEP': ['WRANGLER', 'CHEROKEE', 'GRAND CHEROKEE', 'COMPASS', 'RENEGADE'],
+    'SUBARU': ['FORESTER', 'XV', 'IMPREZA', 'OUTBACK']
+};
+
 function getWorkshopIdFromHash() {
     const hash = window.location.hash || '';
     const qIdx = hash.indexOf('?');
@@ -386,6 +406,49 @@ export async function renderCitaPublica(container) {
     let selectedDateYMD = availableDays[0] ? formatDateYMD(availableDays[0]) : formatDateYMD(new Date());
     let selectedHour = '';
 
+    // Merge workshop vehicle catalog with defaults so dropdowns always have rich options
+    const rawCatalog = (cfg.vehicleCatalog && typeof cfg.vehicleCatalog === 'object' && Object.keys(cfg.vehicleCatalog).length)
+        ? cfg.vehicleCatalog
+        : DEFAULT_VEHICLE_CATALOG;
+    const brandList = Object.keys(rawCatalog).sort((a, b) => a.localeCompare(b));
+    const currentYear = new Date().getFullYear();
+    const yearOptions = Array.from({ length: (currentYear + 1) - 1975 + 1 }, (_, i) => String(currentYear + 1 - i));
+
+    const formDraft = {
+        nombre: '',
+        telefono: '',
+        dui: '',
+        placa: '',
+        marca: '',
+        marcaCustom: '',
+        modelo: '',
+        modeloCustom: '',
+        anio: '',
+        color: '',
+        notas: ''
+    };
+
+    function syncDraftFromDom() {
+        const g = (id) => document.getElementById(id)?.value;
+        if (g('cita-nombre') !== undefined) formDraft.nombre = g('cita-nombre');
+        if (g('cita-tel') !== undefined) formDraft.telefono = g('cita-tel');
+        if (g('cita-dui') !== undefined) formDraft.dui = g('cita-dui');
+        if (g('cita-placa') !== undefined) formDraft.placa = g('cita-placa');
+        if (g('cita-marca') !== undefined) formDraft.marca = g('cita-marca');
+        if (g('cita-marca-custom') !== undefined) formDraft.marcaCustom = g('cita-marca-custom');
+        if (g('cita-modelo') !== undefined) formDraft.modelo = g('cita-modelo');
+        if (g('cita-modelo-custom') !== undefined) formDraft.modeloCustom = g('cita-modelo-custom');
+        if (g('cita-anio') !== undefined) formDraft.anio = g('cita-anio');
+        if (g('cita-color') !== undefined) formDraft.color = g('cita-color');
+        if (g('cita-notas') !== undefined) formDraft.notas = g('cita-notas');
+    }
+
+    function formatDuiInput(val) {
+        const digits = String(val || '').replace(/\D/g, '').slice(0, 9);
+        if (digits.length > 8) return `${digits.slice(0, 8)}-${digits.slice(8)}`;
+        return digits;
+    }
+
     const dayNamesShort = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
     const monthNamesShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -408,6 +471,10 @@ export async function renderCitaPublica(container) {
             const firstFree = hours.find(x => !x.disabled);
             selectedHour = firstFree ? firstFree.key : '';
         }
+
+        const modelsForBrand = (formDraft.marca && formDraft.marca !== '__OTRA__' && Array.isArray(rawCatalog[formDraft.marca]))
+            ? rawCatalog[formDraft.marca]
+            : [];
 
         container.innerHTML = `
             <div class="cita-clay">
@@ -459,24 +526,53 @@ export async function renderCitaPublica(container) {
                         <div class="cita-form-grid">
                             <div>
                                 <label class="cita-label" for="cita-nombre">Nombre completo *</label>
-                                <input id="cita-nombre" class="cita-input" type="text" required placeholder="Ej: Carlos Méndez">
+                                <input id="cita-nombre" class="cita-input" type="text" required placeholder="Ej: Carlos Méndez" value="${escapeHtml(formDraft.nombre)}">
                             </div>
                             <div>
                                 <label class="cita-label" for="cita-tel">WhatsApp / Teléfono *</label>
-                                <input id="cita-tel" class="cita-input" type="tel" required placeholder="Ej: 7815-0614">
+                                <input id="cita-tel" class="cita-input" type="tel" required placeholder="Ej: 7815-0614" value="${escapeHtml(formDraft.telefono)}">
+                            </div>
+                            <div>
+                                <label class="cita-label" for="cita-dui">DUI *</label>
+                                <input id="cita-dui" class="cita-input" type="text" inputmode="numeric" maxlength="10" required placeholder="00000000-0" value="${escapeHtml(formDraft.dui)}">
                             </div>
                             <div>
                                 <label class="cita-label" for="cita-placa">Placa del vehículo *</label>
-                                <input id="cita-placa" class="cita-input" type="text" required placeholder="Ej: P561457" style="text-transform:uppercase;">
+                                <input id="cita-placa" class="cita-input" type="text" required placeholder="Ej: P561457" style="text-transform:uppercase;" value="${escapeHtml(formDraft.placa)}">
                             </div>
                             <div>
-                                <label class="cita-label" for="cita-vehiculo">Marca y Modelo (opcional)</label>
-                                <input id="cita-vehiculo" class="cita-input" type="text" placeholder="Ej: Toyota Hilux 2020">
+                                <label class="cita-label" for="cita-marca">Marca *</label>
+                                <select id="cita-marca" class="cita-input" required>
+                                    <option value="">Selecciona marca...</option>
+                                    ${brandList.map(m => `<option value="${escapeHtml(m)}" ${formDraft.marca === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
+                                    <option value="__OTRA__" ${formDraft.marca === '__OTRA__' ? 'selected' : ''}>Otra marca...</option>
+                                </select>
+                                <input id="cita-marca-custom" class="cita-input" type="text" placeholder="Escribe la marca" value="${escapeHtml(formDraft.marcaCustom)}" style="margin-top:0.45rem; display:${formDraft.marca === '__OTRA__' ? 'block' : 'none'};" ${formDraft.marca === '__OTRA__' ? 'required' : ''}>
+                            </div>
+                            <div>
+                                <label class="cita-label" for="cita-modelo">Modelo *</label>
+                                <select id="cita-modelo" class="cita-input" ${formDraft.marca === '__OTRA__' ? '' : 'required'} style="display:${formDraft.marca === '__OTRA__' ? 'none' : 'block'};">
+                                    <option value="">${formDraft.marca ? 'Selecciona modelo...' : 'Primero elige marca...'}</option>
+                                    ${modelsForBrand.map(mod => `<option value="${escapeHtml(mod)}" ${formDraft.modelo === mod ? 'selected' : ''}>${escapeHtml(mod)}</option>`).join('')}
+                                    ${formDraft.marca ? `<option value="__OTRO__" ${formDraft.modelo === '__OTRO__' ? 'selected' : ''}>Otro modelo...</option>` : ''}
+                                </select>
+                                <input id="cita-modelo-custom" class="cita-input" type="text" placeholder="Escribe el modelo" value="${escapeHtml(formDraft.modeloCustom)}" style="margin-top:${formDraft.marca === '__OTRA__' ? '0' : '0.45rem'}; display:${(formDraft.marca === '__OTRA__' || formDraft.modelo === '__OTRO__') ? 'block' : 'none'};" ${(formDraft.marca === '__OTRA__' || formDraft.modelo === '__OTRO__') ? 'required' : ''}>
+                            </div>
+                            <div>
+                                <label class="cita-label" for="cita-anio">Año *</label>
+                                <select id="cita-anio" class="cita-input" required>
+                                    <option value="">Selecciona año...</option>
+                                    ${yearOptions.map(y => `<option value="${y}" ${formDraft.anio === y ? 'selected' : ''}>${y}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="cita-label" for="cita-color">Color (opcional)</label>
+                                <input id="cita-color" class="cita-input" type="text" placeholder="Ej: Gris, Blanco, Rojo" value="${escapeHtml(formDraft.color)}">
                             </div>
                         </div>
                         <div style="margin-top:0.75rem; margin-bottom:1rem;">
                             <label class="cita-label" for="cita-notas">¿Alguna falla o detalle? (opcional)</label>
-                            <input id="cita-notas" class="cita-input" type="text" placeholder="Ej: Ruido en frenos delanteros">
+                            <input id="cita-notas" class="cita-input" type="text" placeholder="Ej: Ruido en frenos delanteros" value="${escapeHtml(formDraft.notas)}">
                         </div>
                         <button type="submit" id="cita-submit-btn" class="cita-btn-primary" ${!selectedHour ? 'disabled' : ''}>
                             <i class="fa-solid fa-calendar-check"></i> Solicitar Cita
@@ -491,6 +587,43 @@ export async function renderCitaPublica(container) {
             </div>
         `;
 
+        const duiInput = document.getElementById('cita-dui');
+        if (duiInput) {
+            duiInput.addEventListener('input', () => {
+                duiInput.value = formatDuiInput(duiInput.value);
+                formDraft.dui = duiInput.value;
+            });
+        }
+
+        const marcaSel = document.getElementById('cita-marca');
+        const marcaCustomEl = document.getElementById('cita-marca-custom');
+        const modeloSel = document.getElementById('cita-modelo');
+        const modeloCustomEl = document.getElementById('cita-modelo-custom');
+
+        if (marcaSel) {
+            marcaSel.addEventListener('change', () => {
+                syncDraftFromDom();
+                formDraft.marca = marcaSel.value;
+                formDraft.modelo = '';
+                formDraft.modeloCustom = '';
+                renderForm();
+            });
+        }
+        if (modeloSel) {
+            modeloSel.addEventListener('change', () => {
+                formDraft.modelo = modeloSel.value;
+                const isOther = modeloSel.value === '__OTRO__';
+                if (modeloCustomEl) {
+                    modeloCustomEl.style.display = isOther ? 'block' : 'none';
+                    modeloCustomEl.required = isOther;
+                    if (isOther) modeloCustomEl.focus();
+                }
+            });
+        }
+        if (marcaCustomEl && formDraft.marca === '__OTRA__') {
+            marcaCustomEl.addEventListener('input', () => { formDraft.marcaCustom = marcaCustomEl.value; });
+        }
+
         container.querySelectorAll('.cita-pill-btn[data-service]').forEach(btn => {
             btn.addEventListener('click', () => {
                 selectedService = btn.getAttribute('data-service');
@@ -500,6 +633,7 @@ export async function renderCitaPublica(container) {
 
         container.querySelectorAll('.cita-day-btn[data-day]').forEach(btn => {
             btn.addEventListener('click', () => {
+                syncDraftFromDom();
                 selectedDateYMD = btn.getAttribute('data-day');
                 renderForm();
             });
@@ -519,17 +653,23 @@ export async function renderCitaPublica(container) {
         if (form) {
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                syncDraftFromDom();
                 const errEl = document.getElementById('cita-form-error');
                 const subBtn = document.getElementById('cita-submit-btn');
-                const nombre = (document.getElementById('cita-nombre')?.value || '').trim();
-                const telefono = (document.getElementById('cita-tel')?.value || '').trim();
-                const placa = (document.getElementById('cita-placa')?.value || '').trim().toUpperCase();
-                const vehiculoDesc = (document.getElementById('cita-vehiculo')?.value || '').trim();
-                const notas = (document.getElementById('cita-notas')?.value || '').trim();
+                const nombre = (formDraft.nombre || '').trim();
+                const telefono = (formDraft.telefono || '').trim();
+                const dui = formatDuiInput(formDraft.dui || '').trim();
+                const placa = (formDraft.placa || '').trim().toUpperCase();
+                const marca = (formDraft.marca === '__OTRA__' ? formDraft.marcaCustom : formDraft.marca || '').trim().toUpperCase();
+                const modelo = ((formDraft.marca === '__OTRA__' || formDraft.modelo === '__OTRO__') ? formDraft.modeloCustom : formDraft.modelo || '').trim().toUpperCase();
+                const anio = (formDraft.anio || '').trim();
+                const color = (formDraft.color || '').trim().toUpperCase();
+                const notas = (formDraft.notas || '').trim();
+                const vehiculoDesc = [marca, modelo, anio].filter(Boolean).join(' ');
 
-                if (!selectedHour || !nombre || !telefono || !placa) {
+                if (!selectedHour || !nombre || !telefono || !dui || !placa || !marca || !modelo || !anio) {
                     if (errEl) {
-                        errEl.textContent = 'Completa tu nombre, teléfono, placa y horario.';
+                        errEl.textContent = 'Completa tu nombre, teléfono, DUI, placa, marca, modelo, año y horario.';
                         errEl.style.display = 'block';
                     }
                     return;
@@ -548,7 +688,12 @@ export async function renderCitaPublica(container) {
                         servicio: selectedService,
                         clienteNombre: nombre,
                         clienteTelefono: telefono,
+                        clienteDui: dui,
                         placa,
+                        marca,
+                        modelo,
+                        anio,
+                        color,
                         vehiculoDesc,
                         notas,
                         estado: 'solicitada',
