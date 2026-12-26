@@ -33,7 +33,7 @@ import {
 } from './views/saas.js?v=121';
 import { renderTerminosPublicos } from './views/terminos_publicos.js?v=8';
 import { renderSeguimientoPublico } from './views/seguimiento_publico.js?v=10';
-import { renderCitas } from './views/citas.js?v=4';
+import { renderCitas } from './views/citas.js?v=5';
 import { renderCitaPublica } from './views/cita_publica.js?v=3';
 import {
     renderLockScreen,

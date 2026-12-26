@@ -3,7 +3,7 @@
  */
 
 
-import { initRouter } from './router.js?v=153';
+import { initRouter } from './router.js?v=154';
 import {
     initFirebase,
     initDatabase,

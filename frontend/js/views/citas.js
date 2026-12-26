@@ -450,7 +450,7 @@ export function renderCitas(container) {
                 </div>
                 <form id="citas-config-form" style="margin-top:0.75rem; display:grid; gap:0.85rem;">
                     <label style="display:flex; align-items:center; gap:0.55rem; font-weight:700; cursor:pointer;">
-                        <input type="checkbox" id="cfg-booking-enabled" ${current.enabled !== false ? 'checked' : ''} style="width:18px; height:18px;">
+                        <input type="checkbox" id="cfg-booking-enabled" ${current.enabled !== false ? 'checked' : ''} style="width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6;">
                         Activar enlace público de reservas online
                     </label>
                     <div class="form-row">
@@ -471,8 +471,9 @@ export function renderCitas(container) {
                         <label style="display:block; font-size:0.75rem; font-weight:700; margin-bottom:0.4rem; text-transform:uppercase; color:var(--text-secondary);">Días laborales</label>
                         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                             ${dayLabels.map(x => `
-                                <label style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.35rem 0.65rem; border-radius:12px; background:#eef1f7; font-size:0.82rem; font-weight:700; cursor:pointer;">
-                                    <input type="checkbox" class="cfg-day-cb" value="${x.d}" ${current.workingDays.includes(x.d) ? 'checked' : ''}> ${x.t}
+                                <label style="display:inline-flex; align-items:center; gap:0.4rem; width:auto; margin:0; padding:0.4rem 0.75rem; border-radius:12px; background:#eef1f7; font-size:0.82rem; font-weight:700; color:#1c2434; cursor:pointer; white-space:nowrap; user-select:none; box-shadow:inset 1px 1px 2px rgba(255,255,255,0.85), 2px 2px 5px rgba(176,184,200,0.4);">
+                                    <input type="checkbox" class="cfg-day-cb" value="${x.d}" ${current.workingDays.includes(x.d) ? 'checked' : ''} style="width:16px; height:16px; min-width:16px; padding:0; margin:0; flex:0 0 auto; box-shadow:none; accent-color:#2855d6; cursor:pointer;">
+                                    <span>${x.t}</span>
                                 </label>
                             `).join('')}
                         </div>
